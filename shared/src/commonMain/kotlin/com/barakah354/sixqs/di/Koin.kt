@@ -1,5 +1,6 @@
 package com.barakah354.sixqs.di
 
+import com.barakah354.sixqs.features.analysis.analysisModule
 import com.barakah354.sixqs.features.app.appModule
 import com.barakah354.sixqs.features.auth.authModule
 import org.koin.core.context.startKoin
@@ -10,7 +11,8 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) = startKoin {
     modules(
         componentsModule,
         appModule,
-        authModule
+        authModule,
+        analysisModule
     )
 }
 

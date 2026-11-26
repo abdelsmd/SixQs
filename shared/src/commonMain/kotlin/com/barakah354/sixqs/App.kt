@@ -96,6 +96,7 @@ fun App(viewModel: AppViewModel = koinViewModel<AppViewModel>()) {
             ) { _ ->
                 NavigationRoot(
                     modifier = Modifier.fillMaxSize(),
+                    appViewModel = viewModel,
                     onLoggedIn = { /*viewModel.loadSessionData()*/ }
                 )
             }

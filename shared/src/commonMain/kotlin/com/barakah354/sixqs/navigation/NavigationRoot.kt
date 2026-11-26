@@ -12,13 +12,16 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
+import com.barakah354.sixqs.features.app.AppViewModel
+import com.barakah354.sixqs.navigation.subnavs.MainNavigation
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 
 @Composable
 fun NavigationRoot(
     modifier: Modifier = Modifier,
-    onLoggedIn: (Boolean) -> Unit
+    onLoggedIn: (Boolean) -> Unit,
+    appViewModel: AppViewModel
 ) {
 
     // -------------------------------------------------- Define BackStack
@@ -46,7 +49,19 @@ fun NavigationRoot(
             rememberViewModelStoreNavEntryDecorator()
         ),
         entryProvider = entryProvider {
-
+            entry<Route.Main> {
+                MainNavigation(
+                    appViewModel = appViewModel,
+                    onNavigationActivated = { onLoggedIn(true) },
+                    onLoggedOut = {
+                        rootBackStack.remove(Route.Main)
+                        if (rootBackStack.none { it is Route.Auth }) {
+                            rootBackStack.add(Route.Auth)
+                        }
+                        onLoggedIn(false)
+                    }
+                )
+            }
         }
     )
 }
