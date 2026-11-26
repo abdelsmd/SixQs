@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "640104728347",
+    "project_id": "sixqs-f9707",
+    "storage_bucket": "sixqs-f9707.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:640104728347:android:14d59a2a0d5af78bc7b5be",
+        "android_client_info": {
+          "package_name": "com.barakah354.sixqs"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAyCqE8aCWTjOf-SqDlrXcMDnbKI9x8shI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
