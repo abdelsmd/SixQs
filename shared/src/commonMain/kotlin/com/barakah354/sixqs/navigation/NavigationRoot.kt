@@ -35,7 +35,7 @@ fun NavigationRoot(
                 }
             }
         },
-        Route.Loading
+        Route.Main
     )
 
     // -------------------------------------------------- UI

@@ -1,0 +1,43 @@
+<resources>
+    <string name="app_name">SixQs</string>
+    <string name="brand_short">6Qs</string>
+    <string name="select_language">Choisir la langue</string>
+
+    <!-- Home Screen -->
+    <string name="home_headline">Déconstruisez n'importe quel article en six questions</string>
+    <string name="url_input_placeholder">Collez votre lien ici</string>
+    <string name="analyze_button">Analyser</string>
+    <string name="paste_button">Coller</string>
+    <string name="clear_button">Effacer</string>
+    <string name="history_button">Historique</string>
+    <string name="toggle_theme">Changer de thème</string>
+    <string name="ai_disclaimer">Les résumés sont générés par IA. Lisez toujours l'article original.</string>
+    <string name="about_label">À propos</string>
+
+    <!-- Analysis Screen -->
+    <string name="analyzing_article">Analyse de votre article</string>
+    <string name="analyzing_subtitle">Formulation des six questions…</string>
+    <string name="back_to_home">Retour à l'accueil</string>
+    <string name="back">Retour</string>
+    <string name="source_prefix">Source :</string>
+    <string name="share">Partager</string>
+    <string name="key_terms_label">TERMES CLÉS</string>
+    <string name="in_simple_terms_prefix">En termes simples :</string>
+    <string name="previous_card">Précédent</string>
+    <string name="next_card">Suivant</string>
+    <string name="state_loading">Chargement</string>
+    <string name="state_content">Contenu</string>
+
+    <!-- Six Questions -->
+    <string name="question_who">QUI</string>
+    <string name="question_what">QUOI</string>
+    <string name="question_when">QUAND</string>
+    <string name="question_where">OÙ</string>
+    <string name="question_why">POURQUOI</string>
+    <string name="question_how">COMMENT</string>
+
+    <!-- History Screen -->
+    <string name="recent_analyses">Analyses récentes</string>
+    <string name="search_history_placeholder">Rechercher des analyses…</string>
+    <string name="questions_badge">6 Qs</string>
+</resources>

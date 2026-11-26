@@ -35,7 +35,7 @@ private val NavigationSerializersModule = SerializersModule {
     polymorphic(NavKey::class) {
         subclass(Route.Main.Home::class, Route.Main.Home.serializer())
         subclass(Route.Main.Analysis::class, Route.Main.Analysis.serializer())
-        subclass(Route.Main.Analysis::class, Route.Main.Analysis.serializer())
+        subclass(Route.Main.History::class, Route.Main.History.serializer())
         subclass(Route.Main.Settings::class, Route.Main.Settings.serializer())
     }
 }
@@ -81,20 +81,25 @@ fun MainNavigation(
                         entryProvider = entryProvider {
                             entry<Route.Main.Home> {
                                 HomeRoute(
-                                    goToHistory = {},
-                                    goToAnalysis = {}
+                                    goToHistory = { activeBackStack.add(Route.Main.History) },
+                                    goToAnalysis = { activeBackStack.add(Route.Main.Analysis) }
                                 )
                             }
 
                             entry<Route.Main.Analysis> {
                                 AnalysisRoute(
-                                    onBackClick = {}
+                                    onBackClick = {
+                                        if (activeBackStack.size > 1) activeBackStack.removeLastOrNull()
+                                    }
                                 )
                             }
 
                             entry<Route.Main.History> {
                                 HistoryRoute(
-                                    onBackClick = {}
+                                    onBackClick = {
+                                        if (activeBackStack.size > 1) activeBackStack.removeLastOrNull()
+                                    },
+                                    onItemClick = { activeBackStack.add(Route.Main.Analysis) }
                                 )
                             }
                         }

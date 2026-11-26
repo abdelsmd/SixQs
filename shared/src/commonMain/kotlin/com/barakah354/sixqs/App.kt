@@ -1,9 +1,9 @@
 package com.barakah354.sixqs
 
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -20,6 +20,7 @@ import com.barakah354.sixqs.navigation.NavigationRoot
 import com.barakah354.sixqs.ui.components.snackbar.CustomSnackbar
 import com.barakah354.sixqs.ui.components.snackbar.LocalSnackbarController
 import com.barakah354.sixqs.ui.components.snackbar.SnackbarController
+import com.barakah354.sixqs.ui.theme.SixQsTheme
 import com.barakah354.sixqs.utils.languages.AppLanguage
 import com.barakah354.sixqs.utils.languages.AppLanguageState
 import com.barakah354.sixqs.utils.languages.LanguageManager
@@ -40,6 +41,10 @@ fun App(viewModel: AppViewModel = koinViewModel<AppViewModel>()) {
     LaunchedEffect(preferredLanguageCode) {
         currentLanguage = AppLanguage.fromCode(preferredLanguageCode)
     }
+
+    // ---------------------- Handle Theme
+    val systemDark = isSystemInDarkTheme()
+    var isDarkTheme by rememberSaveable { mutableStateOf(systemDark) }
 
     // ---------------------- Handle Snackbar
     val snackbarHostState = remember { SnackbarHostState() }
@@ -76,7 +81,10 @@ fun App(viewModel: AppViewModel = koinViewModel<AppViewModel>()) {
         // Snackbar
         LocalSnackbarController provides snackbarController
     ) {
-        MaterialTheme {
+        SixQsTheme(
+            darkTheme = isDarkTheme,
+            onToggleTheme = { isDarkTheme = !isDarkTheme }
+        ) {
             Scaffold(
                 modifier = Modifier.fillMaxSize().pointerInput(Unit) {
                     detectTapGestures(onTap = { focusManager.clearFocus() })

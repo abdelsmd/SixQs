@@ -1,3 +1,43 @@
 <resources>
-    <string name="select_language">TODO</string>
+    <string name="app_name">SixQs</string>
+    <string name="brand_short">6Qs</string>
+    <string name="select_language">Select Language</string>
+
+    <!-- Home Screen -->
+    <string name="home_headline">Deconstruct any news story in six questions</string>
+    <string name="url_input_placeholder">Put your link here</string>
+    <string name="analyze_button">Analyze</string>
+    <string name="paste_button">Paste</string>
+    <string name="clear_button">Clear</string>
+    <string name="history_button">History</string>
+    <string name="toggle_theme">Toggle theme</string>
+    <string name="ai_disclaimer">Summaries are AI-generated. Always read the original article.</string>
+    <string name="about_label">About</string>
+
+    <!-- Analysis Screen -->
+    <string name="analyzing_article">Analyzing your article</string>
+    <string name="analyzing_subtitle">Asking the six questions…</string>
+    <string name="back_to_home">Back to home</string>
+    <string name="back">Back</string>
+    <string name="source_prefix">Source:</string>
+    <string name="share">Share</string>
+    <string name="key_terms_label">KEY TERMS</string>
+    <string name="in_simple_terms_prefix">In simple terms:</string>
+    <string name="previous_card">Previous</string>
+    <string name="next_card">Next</string>
+    <string name="state_loading">Loading</string>
+    <string name="state_content">Content</string>
+
+    <!-- Six Questions -->
+    <string name="question_who">WHO</string>
+    <string name="question_what">WHAT</string>
+    <string name="question_when">WHEN</string>
+    <string name="question_where">WHERE</string>
+    <string name="question_why">WHY</string>
+    <string name="question_how">HOW</string>
+
+    <!-- History Screen -->
+    <string name="recent_analyses">Recent analyses</string>
+    <string name="search_history_placeholder">Search analyses…</string>
+    <string name="questions_badge">6 Qs</string>
 </resources>
