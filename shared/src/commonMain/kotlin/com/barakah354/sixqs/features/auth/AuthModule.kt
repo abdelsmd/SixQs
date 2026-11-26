@@ -6,6 +6,10 @@ import com.barakah354.sixqs.features.auth.data.sources.local.AccountsDao
 import com.barakah354.sixqs.features.auth.data.sources.local.UserPrefDataSource
 import com.barakah354.sixqs.features.auth.data.sources.remote.getAuthRemoteDataSource
 import com.barakah354.sixqs.features.auth.utils.AuthEventBus
+import com.barakah354.sixqs.features.auth.viewmodels.ForgotPasswordViewModel
+import com.barakah354.sixqs.features.auth.viewmodels.LoginViewModel
+import com.barakah354.sixqs.features.auth.viewmodels.RegisterViewModel
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 val authModule = module {
@@ -23,4 +27,7 @@ val authModule = module {
     }
 
     // ViewModels
+    viewModelOf(::LoginViewModel)
+    viewModelOf(::RegisterViewModel)
+    viewModelOf(::ForgotPasswordViewModel)
 }

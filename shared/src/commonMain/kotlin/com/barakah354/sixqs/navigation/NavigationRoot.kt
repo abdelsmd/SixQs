@@ -13,6 +13,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.barakah354.sixqs.features.app.AppViewModel
+import com.barakah354.sixqs.navigation.subnavs.AuthNavigation
 import com.barakah354.sixqs.navigation.subnavs.MainNavigation
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -35,7 +36,7 @@ fun NavigationRoot(
                 }
             }
         },
-        Route.Main
+        Route.Auth
     )
 
     // -------------------------------------------------- UI
@@ -49,6 +50,18 @@ fun NavigationRoot(
             rememberViewModelStoreNavEntryDecorator()
         ),
         entryProvider = entryProvider {
+            entry<Route.Auth> {
+                AuthNavigation(
+                    onAuthenticated = {
+                        rootBackStack.remove(Route.Auth)
+                        if (rootBackStack.none { it is Route.Main }) {
+                            rootBackStack.add(Route.Main)
+                        }
+                        onLoggedIn(true)
+                    }
+                )
+            }
+
             entry<Route.Main> {
                 MainNavigation(
                     appViewModel = appViewModel,

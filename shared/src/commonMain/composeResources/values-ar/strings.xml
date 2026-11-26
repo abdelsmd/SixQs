@@ -40,4 +40,47 @@
     <string name="recent_analyses">التحليلات الأخيرة</string>
     <string name="search_history_placeholder">ابحث في التحليلات…</string>
     <string name="questions_badge">٦ أسئلة</string>
+
+    <!-- Auth Screens -->
+    <string name="login_title">مرحباً بعودتك</string>
+    <string name="login_subtitle">سجّل الدخول للوصول إلى تحليلاتك وسجلك</string>
+    <string name="email_label">البريد الإلكتروني</string>
+    <string name="email_placeholder">you@example.com</string>
+    <string name="password_label">كلمة المرور</string>
+    <string name="password_placeholder">أدخل كلمة المرور</string>
+    <string name="forgot_password_link">هل نسيت كلمة المرور؟</string>
+    <string name="login_button">تسجيل الدخول</string>
+    <string name="or_continue_with">أو المتابعة باستخدام</string>
+    <string name="continue_with_google">المتابعة عبر Google</string>
+    <string name="continue_with_apple">المتابعة عبر Apple</string>
+    <string name="new_to_sixqs">جديد في SixQs،</string>
+    <string name="create_account_link">إنشاء حساب</string>
+
+    <string name="register_title">إنشاء حسابك</string>
+    <string name="register_subtitle">حلّل أي خبر في ستة أسئلة</string>
+    <string name="display_name_label">الاسم الكامل</string>
+    <string name="display_name_placeholder">اسمك</string>
+    <string name="confirm_password_label">تأكيد كلمة المرور</string>
+    <string name="confirm_password_placeholder">أعد إدخال كلمة المرور</string>
+    <string name="register_button">إنشاء حساب</string>
+    <string name="already_have_account">لديك حساب بالفعل؟</string>
+    <string name="sign_in_link">تسجيل الدخول</string>
+
+    <string name="forgot_password_title">إعادة تعيين كلمة المرور</string>
+    <string name="forgot_password_subtitle">أدخل بريدك الإلكتروني وسنرسل لك رابطاً لإعادة تعيين كلمة المرور.</string>
+    <string name="send_reset_link_button">إرسال رابط الاستعادة</string>
+    <string name="reset_email_sent">تم إرسال رابط إعادة التعيين. تحقق من بريدك.</string>
+    <string name="back_to_login">العودة إلى تسجيل الدخول</string>
+
+    <!-- Auth Errors & Messages -->
+    <string name="error_invalid_credentials">البريد الإلكتروني أو كلمة المرور غير صحيحة.</string>
+    <string name="error_invalid_email">يرجى إدخال بريد إلكتروني صالح.</string>
+    <string name="error_user_not_found">لا يوجد حساب مرتبط بهذا البريد الإلكتروني.</string>
+    <string name="error_user_already_exists">يوجد حساب بهذا البريد الإلكتروني بالفعل.</string>
+    <string name="error_weak_password">يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.</string>
+    <string name="error_passwords_do_not_match">كلمتا المرور غير متطابقتين.</string>
+    <string name="error_network">الشبكة غير متاحة. يرجى التحقق من اتصالك.</string>
+    <string name="error_rate_limit">محاولات كثيرة جداً. يرجى المحاولة لاحقاً.</string>
+    <string name="error_generic">حدث خطأ ما. يرجى المحاولة مرة أخرى.</string>
+    <string name="coming_soon">قريباً</string>
 </resources>

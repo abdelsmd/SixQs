@@ -40,4 +40,47 @@
     <string name="recent_analyses">Recent analyses</string>
     <string name="search_history_placeholder">Search analyses…</string>
     <string name="questions_badge">6 Qs</string>
+
+    <!-- Auth Screens -->
+    <string name="login_title">Welcome back</string>
+    <string name="login_subtitle">Sign in to access your analyses and history</string>
+    <string name="email_label">Email</string>
+    <string name="email_placeholder">you@example.com</string>
+    <string name="password_label">Password</string>
+    <string name="password_placeholder">Enter your password</string>
+    <string name="forgot_password_link">Forgot password?</string>
+    <string name="login_button">Log in</string>
+    <string name="or_continue_with">or continue with</string>
+    <string name="continue_with_google">Continue with Google</string>
+    <string name="continue_with_apple">Continue with Apple</string>
+    <string name="new_to_sixqs">New to SixQs,</string>
+    <string name="create_account_link">Create Account</string>
+
+    <string name="register_title">Create your account</string>
+    <string name="register_subtitle">Deconstruct any news story in six questions</string>
+    <string name="display_name_label">Full name</string>
+    <string name="display_name_placeholder">Your name</string>
+    <string name="confirm_password_label">Confirm password</string>
+    <string name="confirm_password_placeholder">Re-enter your password</string>
+    <string name="register_button">Create Account</string>
+    <string name="already_have_account">Already have an account?</string>
+    <string name="sign_in_link">Log in</string>
+
+    <string name="forgot_password_title">Reset password</string>
+    <string name="forgot_password_subtitle">Enter your email address and we will send you a link to reset your password.</string>
+    <string name="send_reset_link_button">Send reset link</string>
+    <string name="reset_email_sent">Password reset link sent. Check your inbox.</string>
+    <string name="back_to_login">Back to login</string>
+
+    <!-- Auth Errors & Messages -->
+    <string name="error_invalid_credentials">Invalid email or password.</string>
+    <string name="error_invalid_email">Please enter a valid email address.</string>
+    <string name="error_user_not_found">No account found with this email.</string>
+    <string name="error_user_already_exists">An account with this email already exists.</string>
+    <string name="error_weak_password">Password must be at least 6 characters.</string>
+    <string name="error_passwords_do_not_match">Passwords do not match.</string>
+    <string name="error_network">Network unavailable. Please check your connection.</string>
+    <string name="error_rate_limit">Too many attempts. Please try again later.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="coming_soon">Coming soon</string>
 </resources>
