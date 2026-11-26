@@ -5,6 +5,12 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import androidx.room.TypeConverters
+import com.barakah354.sixqs.features.analysis.data.AnalysisDao
+import com.barakah354.sixqs.features.analysis.data.entities.AnalysisEntity
+import com.barakah354.sixqs.features.analysis.data.entities.GlossaryTermEntity
+import com.barakah354.sixqs.features.analysis.data.entities.PersonEntity
+import com.barakah354.sixqs.features.analysis.data.entities.PersonSocialEntity
+import com.barakah354.sixqs.features.analysis.data.entities.PlaceEntity
 import com.barakah354.sixqs.features.auth.data.Account
 import com.barakah354.sixqs.features.auth.data.AccountsDao
 
@@ -15,7 +21,14 @@ expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
 }
 
 @Database(
-    entities = [Account::class],
+    entities = [
+        Account::class,
+        AnalysisEntity::class,
+        PersonEntity::class,
+        PersonSocialEntity::class,
+        PlaceEntity::class,
+        GlossaryTermEntity::class,
+    ],
     exportSchema = true,
     version = 1,
 )
@@ -24,5 +37,7 @@ expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun getAccountsDao(): AccountsDao
+
+    abstract fun getAnalysisDao(): AnalysisDao
 
 }

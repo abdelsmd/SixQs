@@ -14,6 +14,7 @@ actual fun getNativeAppModule() = module {
     single<AppDatabase> {
         val appContext = androidContext().applicationContext
         val builder = Room.databaseBuilder(appContext, AppDatabase::class.java, "com.barakah354.sixqs.app_database.db")
+            .fallbackToDestructiveMigration(dropAllTables = true)
             .setQueryCoroutineContext(Dispatchers.IO)
 
         // prepopulate database if a database.db is available in assets

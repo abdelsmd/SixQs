@@ -30,6 +30,7 @@ actual fun getNativeAppModule() = module {
     single<AppDatabase> {
         Room.databaseBuilder<AppDatabase>(databasePath("com.barakah354.sixqs.app_database.db"))
             .setDriver(BundledSQLiteDriver())
+            .fallbackToDestructiveMigration(dropAllTables = true)
             .setQueryCoroutineContext(Dispatchers.IO)
             .build()
     }

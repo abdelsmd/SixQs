@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "815d4d1869911b0d1fb0a00549dca845",
+    "identityHash": "ceb4a3707eba6c6e9e4fa586c92c3b2a",
     "entities": [
       {
         "tableName": "accounts",
@@ -39,11 +39,527 @@
             "id"
           ]
         }
+      },
+      {
+        "tableName": "analyses",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `oneLineSummary` TEXT NOT NULL, `articleLanguage` TEXT NOT NULL, `sourceName` TEXT NOT NULL, `canonicalUrl` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `what_headline` TEXT NOT NULL, `what_details` TEXT NOT NULL, `what_confidence` TEXT NOT NULL, `what_notStatedNote` TEXT, `who_headline` TEXT NOT NULL, `who_details` TEXT NOT NULL, `who_confidence` TEXT NOT NULL, `who_notStatedNote` TEXT, `when_eventDatetime` TEXT, `when_endDatetime` TEXT, `when_timezone` TEXT, `when_precision` TEXT NOT NULL, `when_originalText` TEXT NOT NULL, `when_headline` TEXT NOT NULL, `when_details` TEXT NOT NULL, `when_confidence` TEXT NOT NULL, `when_notStatedNote` TEXT, `where_headline` TEXT NOT NULL, `where_details` TEXT NOT NULL, `where_confidence` TEXT NOT NULL, `where_notStatedNote` TEXT, `why_headline` TEXT NOT NULL, `why_details` TEXT NOT NULL, `why_confidence` TEXT NOT NULL, `why_notStatedNote` TEXT, `how_headline` TEXT NOT NULL, `how_details` TEXT NOT NULL, `how_confidence` TEXT NOT NULL, `how_notStatedNote` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "oneLineSummary",
+            "columnName": "oneLineSummary",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "articleLanguage",
+            "columnName": "articleLanguage",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceName",
+            "columnName": "sourceName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "canonicalUrl",
+            "columnName": "canonicalUrl",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "what.headline",
+            "columnName": "what_headline",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "what.details",
+            "columnName": "what_details",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "what.confidence",
+            "columnName": "what_confidence",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "what.notStatedNote",
+            "columnName": "what_notStatedNote",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "who.headline",
+            "columnName": "who_headline",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "who.details",
+            "columnName": "who_details",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "who.confidence",
+            "columnName": "who_confidence",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "who.notStatedNote",
+            "columnName": "who_notStatedNote",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "whenQuestion.eventDatetime",
+            "columnName": "when_eventDatetime",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "whenQuestion.endDatetime",
+            "columnName": "when_endDatetime",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "whenQuestion.timezone",
+            "columnName": "when_timezone",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "whenQuestion.precision",
+            "columnName": "when_precision",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "whenQuestion.originalText",
+            "columnName": "when_originalText",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "whenQuestion.base.headline",
+            "columnName": "when_headline",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "whenQuestion.base.details",
+            "columnName": "when_details",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "whenQuestion.base.confidence",
+            "columnName": "when_confidence",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "whenQuestion.base.notStatedNote",
+            "columnName": "when_notStatedNote",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "where.headline",
+            "columnName": "where_headline",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "where.details",
+            "columnName": "where_details",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "where.confidence",
+            "columnName": "where_confidence",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "where.notStatedNote",
+            "columnName": "where_notStatedNote",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "why.headline",
+            "columnName": "why_headline",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "why.details",
+            "columnName": "why_details",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "why.confidence",
+            "columnName": "why_confidence",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "why.notStatedNote",
+            "columnName": "why_notStatedNote",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "how.headline",
+            "columnName": "how_headline",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "how.details",
+            "columnName": "how_details",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "how.confidence",
+            "columnName": "how_confidence",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "how.notStatedNote",
+            "columnName": "how_notStatedNote",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "analysis_people",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `analysisId` TEXT NOT NULL, `name` TEXT NOT NULL, `entityType` TEXT NOT NULL, `roleInStory` TEXT NOT NULL, `description` TEXT NOT NULL, `wikipediaUrl` TEXT, `isPublicFigure` INTEGER NOT NULL, `isObscure` INTEGER NOT NULL, FOREIGN KEY(`analysisId`) REFERENCES `analyses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "analysisId",
+            "columnName": "analysisId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entityType",
+            "columnName": "entityType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "roleInStory",
+            "columnName": "roleInStory",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "description",
+            "columnName": "description",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "wikipediaUrl",
+            "columnName": "wikipediaUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isPublicFigure",
+            "columnName": "isPublicFigure",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isObscure",
+            "columnName": "isObscure",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_analysis_people_analysisId",
+            "unique": false,
+            "columnNames": [
+              "analysisId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_analysis_people_analysisId` ON `${TABLE_NAME}` (`analysisId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "analyses",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "analysisId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "person_socials",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `personId` INTEGER NOT NULL, `platform` TEXT NOT NULL, `url` TEXT NOT NULL, FOREIGN KEY(`personId`) REFERENCES `analysis_people`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "personId",
+            "columnName": "personId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "platform",
+            "columnName": "platform",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "url",
+            "columnName": "url",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_person_socials_personId",
+            "unique": false,
+            "columnNames": [
+              "personId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_person_socials_personId` ON `${TABLE_NAME}` (`personId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "analysis_people",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "personId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "analysis_places",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `analysisId` TEXT NOT NULL, `name` TEXT NOT NULL, `contextHint` TEXT NOT NULL, `wikipediaUrl` TEXT, `lat` REAL, `lng` REAL, `isObscure` INTEGER NOT NULL, FOREIGN KEY(`analysisId`) REFERENCES `analyses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "analysisId",
+            "columnName": "analysisId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contextHint",
+            "columnName": "contextHint",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "wikipediaUrl",
+            "columnName": "wikipediaUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lat",
+            "columnName": "lat",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "lng",
+            "columnName": "lng",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "isObscure",
+            "columnName": "isObscure",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_analysis_places_analysisId",
+            "unique": false,
+            "columnNames": [
+              "analysisId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_analysis_places_analysisId` ON `${TABLE_NAME}` (`analysisId`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "analyses",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "analysisId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "analysis_glossary_terms",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `analysisId` TEXT NOT NULL, `questionKey` TEXT NOT NULL, `term` TEXT NOT NULL, `simpleExplanation` TEXT NOT NULL, FOREIGN KEY(`analysisId`) REFERENCES `analyses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "analysisId",
+            "columnName": "analysisId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "questionKey",
+            "columnName": "questionKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "term",
+            "columnName": "term",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "simpleExplanation",
+            "columnName": "simpleExplanation",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_analysis_glossary_terms_analysisId_questionKey",
+            "unique": false,
+            "columnNames": [
+              "analysisId",
+              "questionKey"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_analysis_glossary_terms_analysisId_questionKey` ON `${TABLE_NAME}` (`analysisId`, `questionKey`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "analyses",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "analysisId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '815d4d1869911b0d1fb0a00549dca845')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ceb4a3707eba6c6e9e4fa586c92c3b2a')"
     ]
   }
 }

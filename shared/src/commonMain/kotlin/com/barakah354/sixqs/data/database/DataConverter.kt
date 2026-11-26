@@ -1,21 +1,28 @@
 package com.barakah354.sixqs.data.database
 
 import androidx.room.TypeConverter
-import kotlinx.datetime.LocalTime
-import kotlinx.serialization.json.Json
+import com.barakah354.sixqs.features.analysis.data.enums.Confidence
+import com.barakah354.sixqs.features.analysis.data.enums.Precision
+import com.barakah354.sixqs.features.analysis.data.enums.QuestionKey
 
 class DataConverter {
 
     @TypeConverter
-    fun fromLocalTime(value: LocalTime?): String? = value?.toString()
+    fun fromConfidence(value: Confidence?): String? = value?.value
 
     @TypeConverter
-    fun toLocalTime(value: String?): LocalTime? = value?.let { LocalTime.parse(it) }
+    fun toConfidence(value: String?): Confidence? = value?.let { Confidence.fromValue(it) }
 
     @TypeConverter
-    fun fromMap(value: Map<String, String?>?): String? = value?.let { Json.encodeToString(it) }
+    fun fromPrecision(value: Precision?): String? = value?.value
 
     @TypeConverter
-    fun toMap(value: String?): Map<String, String?>? = value?.let { Json.decodeFromString(it) }
+    fun toPrecision(value: String?): Precision? = value?.let { Precision.fromValue(it) }
+
+    @TypeConverter
+    fun fromQuestionKey(value: QuestionKey?): String? = value?.value
+
+    @TypeConverter
+    fun toQuestionKey(value: String?): QuestionKey? = value?.let { QuestionKey.fromValue(it) }
 
 }
