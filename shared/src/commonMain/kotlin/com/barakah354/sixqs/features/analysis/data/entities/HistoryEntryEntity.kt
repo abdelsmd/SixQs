@@ -5,7 +5,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.barakah354.sixqs.features.analysis.data.enums.SyncStatus
-import com.barakah354.sixqs.features.auth.data.Account
+import com.barakah354.sixqs.features.auth.data.entities.Account
 import kotlinx.serialization.Serializable
 
 /**

@@ -1,8 +1,8 @@
 package com.barakah354.sixqs.features.analysis
 
 import com.barakah354.sixqs.data.database.AppDatabase
-import com.barakah354.sixqs.features.analysis.data.AnalysisDao
-import com.barakah354.sixqs.features.analysis.data.HistoryDao
+import com.barakah354.sixqs.features.analysis.data.sources.local.AnalysisDao
+import com.barakah354.sixqs.features.analysis.data.sources.local.HistoryDao
 import com.barakah354.sixqs.features.analysis.viewmodels.AnalysisViewModel
 import com.barakah354.sixqs.features.analysis.viewmodels.HistoryViewModel
 import com.barakah354.sixqs.features.analysis.viewmodels.HomeViewModel

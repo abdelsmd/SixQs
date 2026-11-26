@@ -1,4 +1,4 @@
-package com.barakah354.sixqs.features.auth.data
+package com.barakah354.sixqs.features.auth.data.sources.local
 
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.get

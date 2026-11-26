@@ -1,8 +1,10 @@
-package com.barakah354.sixqs.features.auth.data
+package com.barakah354.sixqs.features.auth.data.sources.local
 
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
+import com.barakah354.sixqs.features.auth.data.entities.Account
+import com.barakah354.sixqs.features.auth.data.enums.ThemePreference
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -25,6 +27,9 @@ interface AccountsDao {
 
     @Query("UPDATE accounts SET themePreference = :themePreference, updatedAt = :updatedAt WHERE id = :accountId")
     suspend fun updateThemePreference(accountId: String, themePreference: ThemePreference, updatedAt: Long)
+
+    @Query("UPDATE accounts SET displayName = :displayName, updatedAt = :updatedAt WHERE id = :accountId")
+    suspend fun updateDisplayName(accountId: String, displayName: String, updatedAt: Long)
 
     @Query("UPDATE accounts SET lastSyncedAt = :syncedAt WHERE id = :accountId")
     suspend fun updateLastSyncedAt(accountId: String, syncedAt: Long)

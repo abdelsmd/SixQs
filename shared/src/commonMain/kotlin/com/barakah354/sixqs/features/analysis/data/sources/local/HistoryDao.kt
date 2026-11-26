@@ -1,4 +1,4 @@
-package com.barakah354.sixqs.features.analysis.data
+package com.barakah354.sixqs.features.analysis.data.sources.local
 
 import androidx.room.Dao
 import androidx.room.Query

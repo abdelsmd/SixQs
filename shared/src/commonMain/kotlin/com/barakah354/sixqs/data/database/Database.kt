@@ -5,16 +5,16 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.RoomDatabaseConstructor
 import androidx.room.TypeConverters
-import com.barakah354.sixqs.features.analysis.data.AnalysisDao
-import com.barakah354.sixqs.features.analysis.data.HistoryDao
+import com.barakah354.sixqs.features.analysis.data.sources.local.AnalysisDao
+import com.barakah354.sixqs.features.analysis.data.sources.local.HistoryDao
 import com.barakah354.sixqs.features.analysis.data.entities.AnalysisEntity
 import com.barakah354.sixqs.features.analysis.data.entities.GlossaryTermEntity
 import com.barakah354.sixqs.features.analysis.data.entities.HistoryEntryEntity
 import com.barakah354.sixqs.features.analysis.data.entities.PersonEntity
 import com.barakah354.sixqs.features.analysis.data.entities.PersonSocialEntity
 import com.barakah354.sixqs.features.analysis.data.entities.PlaceEntity
-import com.barakah354.sixqs.features.auth.data.Account
-import com.barakah354.sixqs.features.auth.data.AccountsDao
+import com.barakah354.sixqs.features.auth.data.entities.Account
+import com.barakah354.sixqs.features.auth.data.sources.local.AccountsDao
 
 // The Room compiler generates the `actual` implementations.
 @Suppress("NO_ACTUAL_FOR_EXPECT", "EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")

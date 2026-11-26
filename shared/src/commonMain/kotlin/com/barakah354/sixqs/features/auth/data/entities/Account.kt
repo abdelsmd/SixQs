@@ -1,7 +1,9 @@
-package com.barakah354.sixqs.features.auth.data
+package com.barakah354.sixqs.features.auth.data.entities
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.barakah354.sixqs.features.auth.data.enums.AuthProvider
+import com.barakah354.sixqs.features.auth.data.enums.ThemePreference
 import kotlinx.serialization.Serializable
 
 /**
