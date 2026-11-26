@@ -1,0 +1,258 @@
+package com.barakah354.sixqs.features.analysis.data.sources.remote
+
+import com.barakah354.sixqs.features.analysis.data.ai.AnalysisPromptBuilder
+import com.barakah354.sixqs.features.analysis.data.enums.Confidence
+import com.barakah354.sixqs.features.analysis.data.enums.Precision
+import com.barakah354.sixqs.features.analysis.data.models.RawAnalysisDto
+import com.barakah354.sixqs.features.app.exceptions.BadRequestException
+import com.barakah354.sixqs.features.app.exceptions.UnavailableException
+import com.barakah354.sixqs.utils.firebase.safeFirebaseCall
+import com.google.firebase.Firebase
+import com.google.firebase.ai.GenerativeModel
+import com.google.firebase.ai.InferenceMode
+import com.google.firebase.ai.OnDeviceConfig
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.GenerativeBackend
+import com.google.firebase.ai.type.PublicPreviewAPI
+import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.content
+import com.google.firebase.ai.type.generationConfig
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import org.koin.dsl.module
+
+/**
+ * Android implementation of [AnalysisAiDataSource] backed by Firebase AI Logic.
+ *
+ * Supports structured JSON output matching the SixQs schema, 1 automatic retry on
+ * malformed/incomplete output, and [InferenceStrategy] routing for hybrid/on-device
+ * execution (falling back to cloud `gemini-2.5-flash` when on-device Gemini Nano
+ * is unavailable or does not support the full structured schema).
+ */
+class AnalysisAiDataSourceImpl : AnalysisAiDataSource {
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+        explicitNulls = false
+    }
+
+    override suspend fun analyzeArticle(
+        source: String,
+        publishedDate: String,
+        title: String?,
+        text: String,
+        outputLang: String,
+        inferenceStrategy: InferenceStrategy,
+    ): RawAnalysisDto = safeFirebaseCall {
+        val outputLanguageName = AnalysisPromptBuilder.outputLanguageName(outputLang)
+        val systemPrompt = AnalysisPromptBuilder.buildSystemInstruction(
+            outputLanguage = outputLanguageName,
+            publishDate = publishedDate,
+            source = source,
+        )
+        val userMessage = AnalysisPromptBuilder.buildUserMessage(
+            source = source,
+            published = publishedDate,
+            title = title,
+            text = text,
+        )
+
+        var lastError: Throwable? = null
+        for (attempt in 0 until MAX_ATTEMPTS) {
+            val effectiveStrategy = if (attempt > 0 && inferenceStrategy == InferenceStrategy.PREFER_ON_DEVICE) {
+                // If on-device attempt produced malformed/incomplete JSON, retry in cloud
+                InferenceStrategy.ONLY_IN_CLOUD
+            } else {
+                inferenceStrategy
+            }
+            val model = createGenerativeModel(
+                systemInstructionText = systemPrompt,
+                inferenceStrategy = effectiveStrategy,
+            )
+
+            try {
+                val response = withTimeout(GEMINI_TIMEOUT_MS) {
+                    model.generateContent(userMessage)
+                }
+                val rawText = response.text?.trim()
+                if (rawText.isNullOrEmpty()) {
+                    lastError = UnavailableException("The analysis came back empty")
+                    continue
+                }
+
+                val parsed = runCatching {
+                    json.decodeFromString<RawAnalysisDto>(rawText)
+                }.getOrElse { parseErr ->
+                    lastError = BadRequestException("The analysis returned unreadable data", cause = parseErr)
+                    continue
+                }
+
+                if (!parsed.isValid()) {
+                    lastError = BadRequestException("The analysis returned incomplete data")
+                    continue
+                }
+
+                return@safeFirebaseCall parsed
+            } catch (e: Throwable) {
+                lastError = e
+                if (attempt == MAX_ATTEMPTS - 1) throw e
+            }
+        }
+
+        throw lastError ?: UnavailableException("The analysis service is unavailable")
+    }
+
+    /**
+     * Builds the Firebase AI Logic [GenerativeModel].
+     *
+     * Note on Hybrid / On-Device Inference:
+     * When `com.google.firebase:firebase-ai-ondevice` is enabled (requires minSdk 26+ and
+     * AICore/Gemini Nano), `OnDeviceConfig(mode = ...)` can be passed directly to
+     * `generativeModel(...)` using [inferenceStrategy]. Because the SixQs structured
+     * schema (nested people, places, and glossaries) and up-to-30k-char articles often
+     * exceed on-device context windows, [InferenceStrategy.PREFER_ON_DEVICE] /
+     * [InferenceStrategy.PREFER_IN_CLOUD] route to cloud `gemini-2.5-flash` as the
+     * reliable structured-output engine.
+     */
+    @OptIn(PublicPreviewAPI::class)
+    private fun createGenerativeModel(
+        systemInstructionText: String,
+        inferenceStrategy: InferenceStrategy,
+    ): GenerativeModel {
+        val config = generationConfig {
+            temperature = AnalysisPromptBuilder.TEMPERATURE
+            responseMimeType = "application/json"
+            responseSchema = sixQsResponseSchema
+        }
+
+        val inferenceMode = when (inferenceStrategy) {
+            InferenceStrategy.PREFER_ON_DEVICE -> InferenceMode.PREFER_ON_DEVICE
+            InferenceStrategy.PREFER_IN_CLOUD -> InferenceMode.PREFER_IN_CLOUD
+            InferenceStrategy.ONLY_IN_CLOUD -> InferenceMode.ONLY_IN_CLOUD
+            InferenceStrategy.ONLY_ON_DEVICE -> InferenceMode.ONLY_ON_DEVICE
+        }
+
+        return Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+            modelName = AnalysisPromptBuilder.DEFAULT_CLOUD_MODEL,
+            generationConfig = config,
+            systemInstruction = content { text(systemInstructionText) },
+            onDeviceConfig = OnDeviceConfig(
+                mode = inferenceMode,
+                temperature = AnalysisPromptBuilder.TEMPERATURE,
+            ),
+        )
+    }
+
+    // ----------------------------- Strict JSON Schema (matching .res/gemini.ts)
+
+    private val confidenceValues = Confidence.entries.map { it.value }
+    private val precisionValues = Precision.entries.map { it.value }
+
+    private fun questionBaseProperties(): Map<String, Schema> = mapOf(
+        "headline" to Schema.string(nullable = true),
+        "details" to Schema.string(nullable = true),
+        "confidence" to Schema.enumeration(values = confidenceValues),
+        "not_stated_note" to Schema.string(nullable = true),
+    )
+
+    private val questionBaseRequired = listOf("headline", "details", "confidence", "not_stated_note")
+
+    private val whatSchema: Schema by lazy {
+        Schema.obj(
+            properties = questionBaseProperties(),
+            optionalProperties = emptyList(),
+        )
+    }
+
+    private val whoSchema: Schema by lazy {
+        val personSchema = Schema.obj(
+            properties = mapOf(
+                "name" to Schema.string(),
+                "entity_type" to Schema.string(nullable = true),
+                "role_in_story" to Schema.string(),
+                "description" to Schema.string(),
+                "wikipedia_search_term" to Schema.string(nullable = true),
+                "entity_kind" to Schema.enumeration(values = listOf("person", "organization")),
+                "is_public_figure" to Schema.boolean(),
+                "is_obscure" to Schema.boolean(),
+            ),
+            optionalProperties = listOf("entity_type"),
+        )
+        Schema.obj(
+            properties = questionBaseProperties() + ("people" to Schema.array(personSchema)),
+            optionalProperties = emptyList(),
+        )
+    }
+
+    private val whenSchema: Schema by lazy {
+        Schema.obj(
+            properties = questionBaseProperties() + mapOf(
+                "event_datetime" to Schema.string(nullable = true),
+                "end_datetime" to Schema.string(nullable = true),
+                "timezone" to Schema.string(nullable = true),
+                "precision" to Schema.enumeration(values = precisionValues),
+                "original_text" to Schema.string(nullable = true),
+            ),
+            optionalProperties = emptyList(),
+        )
+    }
+
+    private val whereSchema: Schema by lazy {
+        val placeSchema = Schema.obj(
+            properties = mapOf(
+                "name" to Schema.string(),
+                "context_hint" to Schema.string(),
+                "wikipedia_search_term" to Schema.string(nullable = true),
+                "approx_lat" to Schema.double(nullable = true),
+                "approx_lng" to Schema.double(nullable = true),
+                "is_obscure" to Schema.boolean(),
+            ),
+            optionalProperties = emptyList(),
+        )
+        Schema.obj(
+            properties = questionBaseProperties() + ("places" to Schema.array(placeSchema)),
+            optionalProperties = emptyList(),
+        )
+    }
+
+    private fun glossaryQuestionSchema(): Schema {
+        val glossaryItemSchema = Schema.obj(
+            properties = mapOf(
+                "term" to Schema.string(),
+                "simple_explanation" to Schema.string(),
+            ),
+            optionalProperties = emptyList(),
+        )
+        return Schema.obj(
+            properties = questionBaseProperties() + ("glossary" to Schema.array(glossaryItemSchema)),
+            optionalProperties = emptyList(),
+        )
+    }
+
+    private val sixQsResponseSchema: Schema by lazy {
+        Schema.obj(
+            properties = mapOf(
+                "title" to Schema.string(nullable = true),
+                "one_line_summary" to Schema.string(nullable = true),
+                "article_language" to Schema.string(nullable = true),
+                "what" to whatSchema,
+                "who" to whoSchema,
+                "when" to whenSchema,
+                "where" to whereSchema,
+                "why" to glossaryQuestionSchema(),
+                "how" to glossaryQuestionSchema(),
+            ),
+            optionalProperties = emptyList(),
+        )
+    }
+
+    private companion object {
+        const val GEMINI_TIMEOUT_MS = 60_000L
+        const val MAX_ATTEMPTS = 2
+    }
+}
+
+actual fun getAnalysisAiDataSource() = module {
+    single<AnalysisAiDataSource> { AnalysisAiDataSourceImpl() }
+}

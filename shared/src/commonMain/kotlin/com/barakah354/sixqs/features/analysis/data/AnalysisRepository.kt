@@ -1,0 +1,207 @@
+package com.barakah354.sixqs.features.analysis.data
+
+import com.barakah354.sixqs.common.runSuspendCatching
+import com.barakah354.sixqs.features.analysis.data.ai.AnalysisPromptBuilder
+import com.barakah354.sixqs.features.analysis.data.enums.SyncStatus
+import com.barakah354.sixqs.features.analysis.data.relationships.AnalysisWithDetails
+import com.barakah354.sixqs.features.analysis.data.relationships.HistoryWithAnalysis
+import com.barakah354.sixqs.features.analysis.data.sources.local.AnalysisLocalDataSource
+import com.barakah354.sixqs.features.analysis.data.sources.remote.AnalysisAiDataSource
+import com.barakah354.sixqs.features.analysis.data.sources.remote.AnalysisEnrichmentDataSource
+import com.barakah354.sixqs.features.analysis.data.sources.remote.AnalysisRemoteDataSource
+import com.barakah354.sixqs.features.analysis.data.sources.remote.ArticleScraperDataSource
+import com.barakah354.sixqs.features.analysis.data.sources.remote.InferenceStrategy
+import com.barakah354.sixqs.features.analysis.data.utils.UrlNormalizer
+import com.barakah354.sixqs.features.analysis.data.utils.sha256Hex
+import com.barakah354.sixqs.features.app.exceptions.ValidationException
+import com.barakah354.sixqs.features.auth.data.sources.local.UserPrefDataSource
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlin.time.Clock
+
+class AnalysisRepository(
+    private val scraperDataSource: ArticleScraperDataSource,
+    private val aiDataSource: AnalysisAiDataSource,
+    private val enrichmentDataSource: AnalysisEnrichmentDataSource,
+    private val remoteDataSource: AnalysisRemoteDataSource,
+    private val localDataSource: AnalysisLocalDataSource,
+    private val userPrefDataSource: UserPrefDataSource,
+) {
+
+    /**
+     * Full SixQs analysis pipeline:
+     * 1. Validate & normalize URL + language.
+     * 2. Check local Room cache for the normalized URL.
+     * 3. Fetch & extract article HTML (SSRF-safe, redirect-safe).
+     * 4. Re-check local Room & Firestore cache using canonical URL hash + language.
+     * 5. Run Firebase AI Logic (Hybrid / On-Device / Cloud) with strict JSON schema.
+     * 6. Enrich people (Wikipedia + Wikidata) and places (Wikipedia + Nominatim).
+     * 7. Persist locally in Room, link to user history, and sync to Firestore.
+     */
+    suspend fun analyzeUrl(
+        rawUrl: String,
+        lang: String = userPrefDataSource.getPreferredLanguage() ?: "en",
+        inferenceStrategy: InferenceStrategy = InferenceStrategy.PREFER_ON_DEVICE,
+    ): Result<AnalysisWithDetails> = runSuspendCatching {
+        val cleanLang = lang.lowercase().trim()
+        if (cleanLang !in AnalysisPromptBuilder.ALLOWED_LANGS) {
+            throw ValidationException(errors = mapOf("lang" to "Language must be one of en, fr, ar"))
+        }
+
+        val normalizedUrl = UrlNormalizer.normalize(rawUrl)
+            ?: throw ValidationException(errors = mapOf("url" to "Enter a valid http(s) article link"))
+
+        val now = nowMillis()
+        val initialHash = sha256Hex(normalizedUrl)
+        val initialAnalysisId = "${initialHash}_$cleanLang"
+
+        // Fast local cache hit before scraping
+        localDataSource.getAnalysisById(initialAnalysisId)?.let { cachedLocal ->
+            linkHistoryAndSyncBestEffort(analysisId = cachedLocal.analysis.id, now = now)
+            return@runSuspendCatching cachedLocal
+        }
+
+        // 1. Fetch & extract article
+        val extracted = scraperDataSource.fetchAndExtract(normalizedUrl)
+        val canonicalRaw = extracted.canonicalUrl ?: normalizedUrl
+        val canonicalUrl = UrlNormalizer.normalize(canonicalRaw) ?: canonicalRaw
+        val urlHash = sha256Hex(canonicalUrl)
+        val analysisId = "${urlHash}_$cleanLang"
+        val sourceName = extracted.siteName ?: UrlNormalizer.extractHost(canonicalUrl)
+        val publishDate = extracted.publishedAt ?: "unknown"
+
+        // 2. Check local cache with canonical URL
+        localDataSource.getAnalysisById(analysisId)?.let { cachedLocal ->
+            linkHistoryAndSyncBestEffort(analysisId = cachedLocal.analysis.id, now = now)
+            return@runSuspendCatching cachedLocal
+        }
+
+        // 3. Check Firestore remote cache
+        val remoteCached = runCatching {
+            remoteDataSource.getCachedAnalysis(analysisId)
+        }.getOrNull()
+
+        if (remoteCached != null) {
+            val savedLocal = localDataSource.saveAnalysis(remoteCached, createdAt = now)
+            linkHistoryAndSyncBestEffort(analysisId = savedLocal.analysis.id, now = now)
+            return@runSuspendCatching savedLocal
+        }
+
+        // 4. Run Firebase AI Logic analysis
+        val rawAnalysis = aiDataSource.analyzeArticle(
+            source = sourceName,
+            publishedDate = publishDate,
+            title = extracted.title,
+            text = extracted.text,
+            outputLang = cleanLang,
+            inferenceStrategy = inferenceStrategy,
+        )
+
+        // 5. Enrich people & places
+        val enriched = enrichmentDataSource.enrich(
+            analysisId = analysisId,
+            raw = rawAnalysis,
+            lang = cleanLang,
+            canonicalUrl = canonicalUrl,
+            sourceName = sourceName,
+        )
+
+        // 6. Save locally + link history + best-effort Firestore sync
+        val savedLocal = localDataSource.saveAnalysis(enriched, createdAt = now)
+        runCatching {
+            remoteDataSource.saveAnalysis(
+                analysis = enriched,
+                urlHash = urlHash,
+                lang = cleanLang,
+            )
+        }
+        linkHistoryAndSyncBestEffort(analysisId = savedLocal.analysis.id, now = now)
+
+        savedLocal
+    }
+
+    // ----------------------------- History & Queries
+
+    fun observeHistory(): Flow<List<HistoryWithAnalysis>> {
+        val accountId = userPrefDataSource.getUserId() ?: return flowOf(emptyList())
+        return localDataSource.observeHistory(accountId)
+    }
+
+    fun searchHistory(query: String): Flow<List<HistoryWithAnalysis>> {
+        val accountId = userPrefDataSource.getUserId() ?: return flowOf(emptyList())
+        return if (query.isBlank()) {
+            localDataSource.observeHistory(accountId)
+        } else {
+            localDataSource.searchHistory(accountId, query.trim())
+        }
+    }
+
+    suspend fun getAnalysisById(analysisId: String): AnalysisWithDetails? =
+        localDataSource.getAnalysisById(analysisId)
+
+    suspend fun toggleBookmark(historyId: String, isBookmarked: Boolean): Result<Unit> =
+        runSuspendCatching {
+            val now = nowMillis()
+            localDataSource.setBookmarked(historyId, isBookmarked, now)
+            val accountId = userPrefDataSource.getUserId()
+            if (accountId != null) {
+                syncPendingHistoryBestEffort(accountId)
+            }
+        }
+
+    suspend fun deleteHistoryItem(historyId: String): Result<Unit> =
+        runSuspendCatching {
+            val now = nowMillis()
+            localDataSource.markDeleted(historyId, now)
+            val accountId = userPrefDataSource.getUserId()
+            if (accountId != null) {
+                runCatching {
+                    remoteDataSource.deleteHistoryEntry(accountId, historyId)
+                    localDataSource.markHistorySynced(historyId)
+                }
+            }
+        }
+
+    suspend fun syncHistoryWithRemote(): Result<Unit> = runSuspendCatching {
+        val accountId = userPrefDataSource.getUserId() ?: return@runSuspendCatching
+        syncPendingHistoryBestEffort(accountId)
+
+        val remoteEntries = remoteDataSource.fetchUserHistory(accountId)
+        for (entry in remoteEntries) {
+            if (localDataSource.getAnalysisById(entry.analysisId) == null) {
+                val remoteAnalysis = remoteDataSource.getCachedAnalysis(entry.analysisId)
+                if (remoteAnalysis != null) {
+                    localDataSource.saveAnalysis(remoteAnalysis, createdAt = entry.createdAt)
+                }
+            }
+        }
+        localDataSource.upsertHistoryEntries(remoteEntries)
+    }
+
+    // ----------------------------- Helpers
+
+    private suspend fun linkHistoryAndSyncBestEffort(analysisId: String, now: Long) {
+        val accountId = userPrefDataSource.getUserId() ?: return
+        val entry = localDataSource.linkHistory(accountId = accountId, analysisId = analysisId, now = now)
+        runCatching {
+            remoteDataSource.upsertHistoryEntry(entry)
+            localDataSource.markHistorySynced(entry.id)
+        }
+    }
+
+    private suspend fun syncPendingHistoryBestEffort(accountId: String) {
+        val pending = localDataSource.getPendingSyncEntries(accountId)
+        for (entry in pending) {
+            runCatching {
+                when (entry.syncStatus) {
+                    SyncStatus.PENDING_UPLOAD -> remoteDataSource.upsertHistoryEntry(entry)
+                    SyncStatus.PENDING_DELETE -> remoteDataSource.deleteHistoryEntry(accountId, entry.id)
+                    SyncStatus.SYNCED -> Unit
+                }
+                localDataSource.markHistorySynced(entry.id)
+            }
+        }
+    }
+
+    private fun nowMillis(): Long = Clock.System.now().toEpochMilliseconds()
+}
