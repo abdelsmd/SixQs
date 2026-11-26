@@ -2,7 +2,7 @@ package com.barakah354.sixqs.features.analysis.data.ai
 
 object AnalysisPromptBuilder {
 
-    const val DEFAULT_CLOUD_MODEL = "gemini-2.5-flash"
+    const val DEFAULT_CLOUD_MODEL = "gemini-3.6-flash"
     const val TEMPERATURE = 0.2f
     const val PROMPT_VERSION = "v1"
 

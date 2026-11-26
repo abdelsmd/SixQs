@@ -1,5 +1,6 @@
 package com.barakah354.sixqs.features.analysis.data.sources.remote
 
+import android.util.Log
 import com.barakah354.sixqs.features.analysis.data.ai.AnalysisPromptBuilder
 import com.barakah354.sixqs.features.analysis.data.enums.Confidence
 import com.barakah354.sixqs.features.analysis.data.enums.Precision
@@ -14,19 +15,22 @@ import com.google.firebase.ai.OnDeviceConfig
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.PublicPreviewAPI
+import com.google.firebase.ai.type.RequestOptions
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import org.koin.dsl.module
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Android implementation of [AnalysisAiDataSource] backed by Firebase AI Logic.
  *
  * Supports structured JSON output matching the SixQs schema, 1 automatic retry on
  * malformed/incomplete output, and [InferenceStrategy] routing for hybrid/on-device
- * execution (falling back to cloud `gemini-2.5-flash` when on-device Gemini Nano
+ * execution (falling back to cloud `gemini-3.6-flash` when on-device Gemini Nano
  * is unavailable or does not support the full structured schema).
  */
 class AnalysisAiDataSourceImpl : AnalysisAiDataSource {
@@ -61,21 +65,23 @@ class AnalysisAiDataSourceImpl : AnalysisAiDataSource {
         var lastError: Throwable? = null
         for (attempt in 0 until MAX_ATTEMPTS) {
             val effectiveStrategy = if (attempt > 0 && inferenceStrategy == InferenceStrategy.PREFER_ON_DEVICE) {
-                // If on-device attempt produced malformed/incomplete JSON, retry in cloud
+                // If on-device is unavailable or returned malformed/incomplete JSON, fall back to pure cloud
                 InferenceStrategy.ONLY_IN_CLOUD
             } else {
                 inferenceStrategy
             }
-            val model = createGenerativeModel(
-                systemInstructionText = systemPrompt,
-                inferenceStrategy = effectiveStrategy,
-            )
 
             try {
-                val response = withTimeout(GEMINI_TIMEOUT_MS) {
+                Log.d(TAG, "Starting AI inference attempt=$attempt strategy=$effectiveStrategy")
+                val model = createGenerativeModel(
+                    systemInstructionText = systemPrompt,
+                    inferenceStrategy = effectiveStrategy,
+                )
+                val response = withTimeout(GEMINI_TIMEOUT_MS.milliseconds) {
                     model.generateContent(userMessage)
                 }
                 val rawText = response.text?.trim()
+                Log.d(TAG, "AI response received attempt=$attempt chars=${rawText?.length ?: 0}")
                 if (rawText.isNullOrEmpty()) {
                     lastError = UnavailableException("The analysis came back empty")
                     continue
@@ -84,17 +90,20 @@ class AnalysisAiDataSourceImpl : AnalysisAiDataSource {
                 val parsed = runCatching {
                     json.decodeFromString<RawAnalysisDto>(rawText)
                 }.getOrElse { parseErr ->
+                    Log.w(TAG, "JSON decode failed attempt=$attempt: ${parseErr.message}")
                     lastError = BadRequestException("The analysis returned unreadable data", cause = parseErr)
                     continue
                 }
 
                 if (!parsed.isValid()) {
+                    Log.w(TAG, "RawAnalysisDto validation failed attempt=$attempt")
                     lastError = BadRequestException("The analysis returned incomplete data")
                     continue
                 }
 
                 return@safeFirebaseCall parsed
             } catch (e: Throwable) {
+                Log.w(TAG, "AI attempt=$attempt failed: ${e::class.simpleName}: ${e.message}")
                 lastError = e
                 if (attempt == MAX_ATTEMPTS - 1) throw e
             }
@@ -112,7 +121,7 @@ class AnalysisAiDataSourceImpl : AnalysisAiDataSource {
      * `generativeModel(...)` using [inferenceStrategy]. Because the SixQs structured
      * schema (nested people, places, and glossaries) and up-to-30k-char articles often
      * exceed on-device context windows, [InferenceStrategy.PREFER_ON_DEVICE] /
-     * [InferenceStrategy.PREFER_IN_CLOUD] route to cloud `gemini-2.5-flash` as the
+     * [InferenceStrategy.PREFER_IN_CLOUD] route to cloud `gemini-3.6-flash` as the
      * reliable structured-output engine.
      */
     @OptIn(PublicPreviewAPI::class)
@@ -124,6 +133,21 @@ class AnalysisAiDataSourceImpl : AnalysisAiDataSource {
             temperature = AnalysisPromptBuilder.TEMPERATURE
             responseMimeType = "application/json"
             responseSchema = sixQsResponseSchema
+            thinkingConfig = thinkingConfig {
+                thinkingBudget = 0
+            }
+        }
+
+        val ai = Firebase.ai(backend = GenerativeBackend.googleAI())
+        val requestOptions = RequestOptions(timeoutInMillis = GEMINI_TIMEOUT_MS)
+
+        if (inferenceStrategy == InferenceStrategy.ONLY_IN_CLOUD) {
+            return ai.generativeModel(
+                modelName = AnalysisPromptBuilder.DEFAULT_CLOUD_MODEL,
+                generationConfig = config,
+                systemInstruction = content { text(systemInstructionText) },
+                requestOptions = requestOptions,
+            )
         }
 
         val inferenceMode = when (inferenceStrategy) {
@@ -133,10 +157,11 @@ class AnalysisAiDataSourceImpl : AnalysisAiDataSource {
             InferenceStrategy.ONLY_ON_DEVICE -> InferenceMode.ONLY_ON_DEVICE
         }
 
-        return Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+        return ai.generativeModel(
             modelName = AnalysisPromptBuilder.DEFAULT_CLOUD_MODEL,
             generationConfig = config,
             systemInstruction = content { text(systemInstructionText) },
+            requestOptions = requestOptions,
             onDeviceConfig = OnDeviceConfig(
                 mode = inferenceMode,
                 temperature = AnalysisPromptBuilder.TEMPERATURE,
@@ -248,7 +273,8 @@ class AnalysisAiDataSourceImpl : AnalysisAiDataSource {
     }
 
     private companion object {
-        const val GEMINI_TIMEOUT_MS = 60_000L
+        const val TAG = "SixQsAI"
+        const val GEMINI_TIMEOUT_MS = 120_000L
         const val MAX_ATTEMPTS = 2
     }
 }

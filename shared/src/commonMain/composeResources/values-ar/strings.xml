@@ -83,4 +83,8 @@
     <string name="error_rate_limit">محاولات كثيرة جداً. يرجى المحاولة لاحقاً.</string>
     <string name="error_generic">حدث خطأ ما. يرجى المحاولة مرة أخرى.</string>
     <string name="coming_soon">قريباً</string>
+    <string name="analysis_error_title">فشل التحليل</string>
+    <string name="retry_button">حاول مرة أخرى</string>
+    <string name="error_invalid_url">يرجى إدخال رابط مقال http(s) صالح.</string>
+    <string name="error_not_found">لم يتم العثور على التحليل.</string>
 </resources>

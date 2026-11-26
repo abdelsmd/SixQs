@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,12 +31,12 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,26 +44,43 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.barakah354.sixqs.common.exceptions.UiError
+import com.barakah354.sixqs.domain.UiState
+import com.barakah354.sixqs.features.analysis.data.common.QuestionBaseData
+import com.barakah354.sixqs.features.analysis.data.common.WhenQuestionData
+import com.barakah354.sixqs.features.analysis.data.entities.AnalysisEntity
+import com.barakah354.sixqs.features.analysis.data.entities.GlossaryTermEntity
+import com.barakah354.sixqs.features.analysis.data.entities.PersonEntity
+import com.barakah354.sixqs.features.analysis.data.entities.PlaceEntity
+import com.barakah354.sixqs.features.analysis.data.enums.Confidence
+import com.barakah354.sixqs.features.analysis.data.enums.Precision
+import com.barakah354.sixqs.features.analysis.data.enums.QuestionKey
+import com.barakah354.sixqs.features.analysis.data.relationships.AnalysisWithDetails
+import com.barakah354.sixqs.features.analysis.data.relationships.PersonWithSocials
 import com.barakah354.sixqs.features.analysis.viewmodels.AnalysisViewModel
 import com.barakah354.sixqs.ui.theme.LocalQuestionCardPalette
 import com.barakah354.sixqs.ui.theme.LocalThemeState
@@ -74,9 +90,15 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import sixqs.shared.generated.resources.Res
+import sixqs.shared.generated.resources.analysis_error_title
 import sixqs.shared.generated.resources.analyzing_article
 import sixqs.shared.generated.resources.analyzing_subtitle
 import sixqs.shared.generated.resources.back_to_home
+import sixqs.shared.generated.resources.error_generic
+import sixqs.shared.generated.resources.error_invalid_url
+import sixqs.shared.generated.resources.error_network
+import sixqs.shared.generated.resources.error_not_found
+import sixqs.shared.generated.resources.error_rate_limit
 import sixqs.shared.generated.resources.in_simple_terms_prefix
 import sixqs.shared.generated.resources.key_terms_label
 import sixqs.shared.generated.resources.next_card
@@ -87,61 +109,61 @@ import sixqs.shared.generated.resources.question_when
 import sixqs.shared.generated.resources.question_where
 import sixqs.shared.generated.resources.question_who
 import sixqs.shared.generated.resources.question_why
+import sixqs.shared.generated.resources.retry_button
 import sixqs.shared.generated.resources.share
 import sixqs.shared.generated.resources.source_prefix
-import sixqs.shared.generated.resources.state_content
-import sixqs.shared.generated.resources.state_loading
 
-private data class DummyPerson(
-    val name: String,
-    val role: String,
-    val description: String,
-    val showExtraSocials: Boolean = false
-)
-
-private data class DummyKeyTerm(
-    val term: String,
-    val definition: String
-)
-
-private data class DummyAnalysisCard(
+private data class AnalysisCardModel(
     val titleRes: StringResource,
     val accentColor: Color,
     val headerBgColor: Color,
     val headline: String,
-    val body: String? = null,
-    val people: List<DummyPerson> = emptyList(),
-    val keyTerms: List<DummyKeyTerm> = emptyList()
+    val details: String,
+    val notStatedNote: String? = null,
+    val people: List<PersonWithSocials> = emptyList(),
+    val places: List<PlaceEntity> = emptyList(),
+    val glossary: List<GlossaryTermEntity> = emptyList(),
+    val whenMeta: String? = null,
 )
 
 @Composable
 internal fun AnalysisRoute(
+    url: String? = null,
+    analysisId: String? = null,
     onBackClick: () -> Unit,
-    viewModel: AnalysisViewModel = koinViewModel()
+    viewModel: AnalysisViewModel = koinViewModel(),
 ) {
-    AnalysisScreen(onBackClick = onBackClick)
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(url, analysisId) {
+        viewModel.startAnalysis(url = url, analysisId = analysisId)
+    }
+
+    AnalysisScreen(
+        uiState = uiState,
+        onBackClick = onBackClick,
+        onRetry = viewModel::retry,
+    )
 }
 
 @Composable
 fun AnalysisScreen(
+    uiState: UiState<AnalysisWithDetails>,
     onBackClick: () -> Unit,
-    initialLoading: Boolean = false
+    onRetry: () -> Unit = {},
 ) {
-    var isLoading by rememberSaveable { mutableStateOf(initialLoading) }
-
     AmbientGlowBackground {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            // Top bar with Back to home & state preview toggle
+            // Top bar with Back to home
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     modifier = Modifier
@@ -163,67 +185,40 @@ fun AnalysisScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-
-                // Dummy State Toggle Pill (Loading vs Content)
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(3.dp),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        StateToggleChip(
-                            label = stringResource(Res.string.state_loading),
-                            selected = isLoading,
-                            onClick = { isLoading = true }
-                        )
-                        StateToggleChip(
-                            label = stringResource(Res.string.state_content),
-                            selected = !isLoading,
-                            onClick = { isLoading = false }
-                        )
-                    }
-                }
             }
 
-            if (isLoading) {
-                AnalysisLoadingContent(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                )
-            } else {
-                AnalysisLoadedContent(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                )
+            when (uiState) {
+                is UiState.Loading -> {
+                    AnalysisLoadingContent(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    )
+                }
+
+                is UiState.Error -> {
+                    AnalysisErrorContent(
+                        error = uiState.error,
+                        onRetry = onRetry,
+                        onBackClick = onBackClick,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    )
+                }
+
+                is UiState.Success -> {
+                    AnalysisLoadedContent(
+                        data = uiState.data,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    )
+                }
             }
 
             AiDisclaimerFooter()
         }
-    }
-}
-
-@Composable
-private fun StateToggleChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        )
     }
 }
 
@@ -280,100 +275,183 @@ private fun AnalysisLoadingContent(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun AnalysisLoadedContent(modifier: Modifier = Modifier) {
+private fun AnalysisErrorContent(
+    error: UiError,
+    onRetry: () -> Unit,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val message = when (error) {
+        UiError.NetworkUnavailable,
+        UiError.ServerUnreachable,
+        UiError.ServiceUnavailable,
+        UiError.Timeout -> stringResource(Res.string.error_network)
+        UiError.RateLimitExceeded,
+        UiError.QuotaExceeded -> stringResource(Res.string.error_rate_limit)
+        UiError.NotFound -> stringResource(Res.string.error_not_found)
+        UiError.BadRequest -> stringResource(Res.string.error_invalid_url)
+        is UiError.Validation -> error.fields.values.firstOrNull() ?: stringResource(Res.string.error_invalid_url)
+        is UiError.Unknown -> error.message?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.error_generic)
+        else -> stringResource(Res.string.error_generic)
+    }
+
+    println(message)
+
+    Column(
+        modifier = modifier.padding(horizontal = 32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.errorContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.ErrorOutline,
+                contentDescription = null,
+                modifier = Modifier.size(30.dp),
+                tint = MaterialTheme.colorScheme.error
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = stringResource(Res.string.analysis_error_title),
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontWeight = FontWeight.Bold
+            ),
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Button(
+            onClick = onRetry,
+            modifier = Modifier
+                .height(48.dp)
+                .shadow(
+                    elevation = 10.dp,
+                    shape = CircleShape,
+                    ambientColor = MaterialTheme.colorScheme.primary,
+                    spotColor = MaterialTheme.colorScheme.primary
+                ),
+            shape = CircleShape,
+            contentPadding = PaddingValues(horizontal = 32.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            )
+        ) {
+            Text(
+                text = stringResource(Res.string.retry_button),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = stringResource(Res.string.back_to_home),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(onClick = onBackClick)
+                .padding(horizontal = 14.dp, vertical = 8.dp)
+        )
+    }
+}
+
+@Composable
+private fun AnalysisLoadedContent(
+    data: AnalysisWithDetails,
+    modifier: Modifier = Modifier,
+) {
     val palette = LocalQuestionCardPalette.current
     val isDark = LocalThemeState.current.isDark
     val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
+    val analysis = data.analysis
 
-    val cards = remember(palette) {
+    val cards = remember(data, palette) {
+        val whenMetaParts = listOfNotNull(
+            analysis.whenQuestion.originalText.takeIf { it.isNotBlank() },
+            analysis.whenQuestion.timezone?.takeIf { it.isNotBlank() },
+        )
         listOf(
-            DummyAnalysisCard(
+            AnalysisCardModel(
                 titleRes = Res.string.question_what,
                 accentColor = palette.what,
                 headerBgColor = palette.whatHeaderBg,
-                headline = "Jensen Huang reinstated as Nvidia CEO amid ongoing espionage investigations",
-                body = "Jensen Huang has returned to his role as CEO of Nvidia following a period of controversy involving allegations of espionage. While the White House has stated he poses no national security threat, investigations into the claims remain active."
+                headline = analysis.what.headline,
+                details = analysis.what.details,
+                notStatedNote = analysis.what.notStatedNote,
             ),
-            DummyAnalysisCard(
+            AnalysisCardModel(
                 titleRes = Res.string.question_who,
                 accentColor = palette.who,
                 headerBgColor = palette.whoHeaderBg,
-                headline = "Key political and corporate figures involved in the Nvidia leadership saga",
-                people = listOf(
-                    DummyPerson(
-                        name = "Jensen Huang",
-                        role = "CEO of Nvidia",
-                        description = "Billionaire executive who was reinstated as the head of Nvidia."
-                    ),
-                    DummyPerson(
-                        name = "Donald Trump",
-                        role = "President of the United States",
-                        description = "US President involved in discussions regarding Nvidia and national security.",
-                        showExtraSocials = true
-                    ),
-                    DummyPerson(
-                        name = "Xi Jinping",
-                        role = "President of China",
-                        description = "Chinese leader engaged in bilateral technology and trade negotiations."
-                    )
-                )
+                headline = analysis.who.headline,
+                details = analysis.who.details,
+                notStatedNote = analysis.who.notStatedNote,
+                people = data.people,
             ),
-            DummyAnalysisCard(
+            AnalysisCardModel(
                 titleRes = Res.string.question_when,
                 accentColor = palette.whenColor,
                 headerBgColor = palette.whenHeaderBg,
-                headline = "Timeline of the Nvidia leadership controversy and upcoming events",
-                body = "Huang's return follows meetings between Trump and Xi in Shenzhen. Future events include a congressional testimony next month and a potential trade meeting in December."
+                headline = analysis.whenQuestion.base.headline,
+                details = analysis.whenQuestion.base.details,
+                notStatedNote = analysis.whenQuestion.base.notStatedNote,
+                whenMeta = whenMetaParts.joinToString(" • ").takeIf { it.isNotBlank() },
             ),
-            DummyAnalysisCard(
+            AnalysisCardModel(
                 titleRes = Res.string.question_where,
                 accentColor = palette.where,
                 headerBgColor = palette.whereHeaderBg,
-                headline = "Geographic scope of the US-China technology and trade dispute",
-                body = "The events involve interactions between the United States and China, with specific mentions of meetings in Shenzhen and potential chip export loopholes in Singapore, Malaysia, and Thailand."
+                headline = analysis.where.headline,
+                details = analysis.where.details,
+                notStatedNote = analysis.where.notStatedNote,
+                places = data.places,
             ),
-            DummyAnalysisCard(
+            AnalysisCardModel(
                 titleRes = Res.string.question_why,
                 accentColor = palette.why,
                 headerBgColor = palette.whyHeaderBg,
-                headline = "Motivations behind the Nvidia leadership change and geopolitical tensions",
-                body = "The situation is driven by US-China competition over critical technology, trade negotiations, and concerns regarding national security and economic influence.",
-                keyTerms = listOf(
-                    DummyKeyTerm(
-                        term = "Rare earth metals",
-                        definition = "A group of 17 chemical elements essential for manufacturing high-tech devices, including electronics and military equipment."
-                    ),
-                    DummyKeyTerm(
-                        term = "Export controls",
-                        definition = "Government regulations restricting the shipment of sensitive technologies and hardware to specific countries."
-                    )
-                )
+                headline = analysis.why.headline,
+                details = analysis.why.details,
+                notStatedNote = analysis.why.notStatedNote,
+                glossary = data.whyGlossary,
             ),
-            DummyAnalysisCard(
+            AnalysisCardModel(
                 titleRes = Res.string.question_how,
                 accentColor = palette.how,
                 headerBgColor = palette.howHeaderBg,
-                headline = "Methods of influence and control in the US-China tech conflict",
-                body = "The conflict is managed through export restrictions, diplomatic engagement, and the potential use of economic leverage like rare earth metal supply chains.",
-                keyTerms = listOf(
-                    DummyKeyTerm(
-                        term = "Cloud providers",
-                        definition = "Companies offering on-demand computing infrastructure and AI processing power over the internet."
-                    ),
-                    DummyKeyTerm(
-                        term = "Equity markets",
-                        definition = "Public exchanges where shares of corporations like Nvidia are bought and sold by investors."
-                    )
-                )
-            )
+                headline = analysis.how.headline,
+                details = analysis.how.details,
+                notStatedNote = analysis.how.notStatedNote,
+                glossary = data.howGlossary,
+            ),
         )
     }
 
     val pagerState = rememberPagerState(pageCount = { cards.size })
 
-    Column(
-        modifier = modifier
-    ) {
+    Column(modifier = modifier) {
         // Source & Share Pills
         Row(
             modifier = Modifier
@@ -383,6 +461,9 @@ private fun AnalysisLoadedContent(modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Surface(
+                onClick = {
+                    runCatching { uriHandler.openUri(analysis.canonicalUrl) }
+                },
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary
             ) {
@@ -392,9 +473,11 @@ private fun AnalysisLoadedContent(modifier: Modifier = Modifier) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "${stringResource(Res.string.source_prefix)} www.bbc.com",
+                        text = "${stringResource(Res.string.source_prefix)} ${analysis.sourceName}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimary
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
@@ -406,7 +489,7 @@ private fun AnalysisLoadedContent(modifier: Modifier = Modifier) {
             }
 
             Surface(
-                onClick = { /* Dummy share */ },
+                onClick = { /* Share action to be wired */ },
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -435,13 +518,15 @@ private fun AnalysisLoadedContent(modifier: Modifier = Modifier) {
 
         // Article Title
         Text(
-            text = "What Jensen Huang's return to Nvidia teaches China's Xi about Trump",
+            text = analysis.title,
             style = MaterialTheme.typography.headlineSmall.copy(
                 fontWeight = FontWeight.Bold,
                 fontSize = 23.sp,
                 lineHeight = 29.sp
             ),
             color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 20.dp)
         )
 
@@ -465,7 +550,6 @@ private fun AnalysisLoadedContent(modifier: Modifier = Modifier) {
                 )
             }
 
-            // Left Arrow
             if (pagerState.currentPage > 0) {
                 CarouselArrowButton(
                     isLeft = true,
@@ -481,7 +565,6 @@ private fun AnalysisLoadedContent(modifier: Modifier = Modifier) {
                 )
             }
 
-            // Right Arrow
             if (pagerState.currentPage < cards.lastIndex) {
                 CarouselArrowButton(
                     isLeft = false,
@@ -531,7 +614,7 @@ private fun CarouselArrowButton(
     isLeft: Boolean,
     contentDescription: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
@@ -552,13 +635,12 @@ private fun CarouselArrowButton(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AnalysisQuestionCarouselCard(
-    card: DummyAnalysisCard,
-    isDark: Boolean
+    card: AnalysisCardModel,
+    isDark: Boolean,
 ) {
-    var selectedTerm by remember { mutableStateOf<DummyKeyTerm?>(null) }
+    var selectedTerm by remember { mutableStateOf<GlossaryTermEntity?>(null) }
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -601,18 +683,20 @@ private fun AnalysisQuestionCarouselCard(
                     .padding(horizontal = 20.dp, vertical = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(
-                    text = card.headline,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 22.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                if (card.body != null) {
+                if (card.headline.isNotBlank()) {
                     Text(
-                        text = card.body,
+                        text = card.headline,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 22.sp
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                if (card.details.isNotBlank()) {
+                    Text(
+                        text = card.details,
                         style = MaterialTheme.typography.bodyMedium.copy(
                             lineHeight = 22.sp
                         ),
@@ -620,17 +704,48 @@ private fun AnalysisQuestionCarouselCard(
                     )
                 }
 
+                card.notStatedNote?.takeIf { it.isNotBlank() }?.let { note ->
+                    Text(
+                        text = note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                card.whenMeta?.let { meta ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                    ) {
+                        Text(
+                            text = meta,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+
                 // WHO card person sub-cards
                 if (card.people.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        card.people.forEach { person ->
-                            PersonSubCard(person = person)
+                        card.people.forEach { personWithSocials ->
+                            PersonSubCard(personWithSocials = personWithSocials)
+                        }
+                    }
+                }
+
+                // WHERE card places list (text-only, no map view)
+                if (card.places.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        card.places.forEach { place ->
+                            PlaceSubCard(place = place)
                         }
                     }
                 }
 
                 // WHY / HOW Key Terms pills + interactive tooltip
-                if (card.keyTerms.isNotEmpty()) {
+                if (card.glossary.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = stringResource(Res.string.key_terms_label),
@@ -643,7 +758,7 @@ private fun AnalysisQuestionCarouselCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        card.keyTerms.forEach { term ->
+                        card.glossary.forEach { term ->
                             val isTermSelected = selectedTerm == term
                             Surface(
                                 onClick = {
@@ -700,7 +815,7 @@ private fun AnalysisQuestionCarouselCard(
                                             ) {
                                                 append("$prefix ")
                                             }
-                                            append(term.definition)
+                                            append(term.simpleExplanation)
                                         },
                                         style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -716,7 +831,10 @@ private fun AnalysisQuestionCarouselCard(
 }
 
 @Composable
-private fun PersonSubCard(person: DummyPerson) {
+private fun PersonSubCard(personWithSocials: PersonWithSocials) {
+    val person = personWithSocials.person
+    val uriHandler = LocalUriHandler.current
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -731,56 +849,96 @@ private fun PersonSubCard(person: DummyPerson) {
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface
         )
-        Text(
-            text = person.role,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = person.description,
-            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
+        if (person.roleInStory.isNotBlank()) {
             Text(
-                text = "Wikipedia",
-                style = MaterialTheme.typography.labelMedium.copy(
-                    textDecoration = TextDecoration.Underline
-                ),
-                color = MaterialTheme.colorScheme.primary
+                text = person.roleInStory,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (person.showExtraSocials) {
-                Icon(
-                    imageVector = Icons.Rounded.AlternateEmail,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+        }
+        if (person.description.isNotBlank()) {
+            Text(
+                text = person.description,
+                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (!person.wikipediaUrl.isNullOrBlank() || personWithSocials.socials.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(2.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                person.wikipediaUrl?.takeIf { it.isNotBlank() }?.let { wikiUrl ->
+                    Text(
+                        text = "Wikipedia",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            textDecoration = TextDecoration.Underline
+                        ),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable {
+                            runCatching { uriHandler.openUri(wikiUrl) }
+                        }
+                    )
+                }
+                personWithSocials.socials.forEach { social ->
+                    Text(
+                        text = social.platform.replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.clickable {
+                            runCatching { uriHandler.openUri(social.url) }
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaceSubCard(place: PlaceEntity) {
+    val uriHandler = LocalUriHandler.current
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.LocationOn,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = place.name,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (place.contextHint.isNotBlank()) {
+                Text(
+                    text = place.contextHint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+        place.wikipediaUrl?.takeIf { it.isNotBlank() }?.let { wikiUrl ->
             Icon(
-                imageVector = Icons.Rounded.Language,
+                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                 contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                modifier = Modifier
+                    .size(16.dp)
+                    .clickable { runCatching { uriHandler.openUri(wikiUrl) } },
+                tint = MaterialTheme.colorScheme.primary
             )
-            if (person.showExtraSocials) {
-                Icon(
-                    imageVector = Icons.Rounded.Videocam,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Icon(
-                    imageVector = Icons.Rounded.MusicNote,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
         }
     }
 }
@@ -789,22 +947,90 @@ private fun PersonSubCard(person: DummyPerson) {
 @Composable
 private fun AnalysisLoadingDarkPreview() {
     SixQsTheme(darkTheme = true) {
-        AnalysisScreen(onBackClick = {}, initialLoading = true)
+        AnalysisScreen(uiState = UiState.Loading, onBackClick = {})
+    }
+}
+
+@Preview
+@Composable
+private fun AnalysisErrorDarkPreview() {
+    SixQsTheme(darkTheme = true) {
+        AnalysisScreen(uiState = UiState.Error(UiError.NetworkUnavailable), onBackClick = {})
     }
 }
 
 @Preview
 @Composable
 private fun AnalysisContentDarkPreview() {
+    val previewData = AnalysisWithDetails(
+        analysis = AnalysisEntity(
+            id = "preview",
+            title = "What Jensen Huang's return to Nvidia teaches China's Xi about Trump",
+            oneLineSummary = "Jensen Huang reinstated as Nvidia CEO amid ongoing investigations.",
+            articleLanguage = "en",
+            sourceName = "www.bbc.com",
+            canonicalUrl = "https://www.bbc.com",
+            what = QuestionBaseData(
+                headline = "Jensen Huang reinstated as Nvidia CEO amid ongoing espionage investigations",
+                details = "Jensen Huang has returned to his role as CEO of Nvidia following a period of controversy.",
+                confidence = Confidence.EXPLICIT,
+            ),
+            who = QuestionBaseData(
+                headline = "Key political and corporate figures",
+                details = "",
+                confidence = Confidence.EXPLICIT,
+            ),
+            whenQuestion = WhenQuestionData(
+                base = QuestionBaseData(
+                    headline = "Timeline of events",
+                    details = "Follows recent meetings; congressional testimony next month.",
+                    confidence = Confidence.INFERRED,
+                ),
+                precision = Precision.MONTH,
+                originalText = "next month",
+            ),
+            where = QuestionBaseData(
+                headline = "Geographic scope",
+                details = "United States and China, with meetings in Shenzhen.",
+                confidence = Confidence.EXPLICIT,
+            ),
+            why = QuestionBaseData(
+                headline = "Motivations behind the leadership change",
+                details = "Driven by US-China competition over critical technology.",
+                confidence = Confidence.EXPLICIT,
+            ),
+            how = QuestionBaseData(
+                headline = "Methods of influence",
+                details = "Managed through export restrictions and diplomatic engagement.",
+                confidence = Confidence.EXPLICIT,
+            ),
+        ),
+        people = listOf(
+            PersonWithSocials(
+                person = PersonEntity(
+                    analysisId = "preview",
+                    name = "Jensen Huang",
+                    entityType = "person",
+                    roleInStory = "CEO of Nvidia",
+                    description = "Billionaire executive reinstated as head of Nvidia.",
+                    wikipediaUrl = "https://en.wikipedia.org/wiki/Jensen_Huang",
+                    isPublicFigure = true,
+                    isObscure = false,
+                ),
+                socials = emptyList(),
+            )
+        ),
+        places = emptyList(),
+        glossaryTerms = listOf(
+            GlossaryTermEntity(
+                analysisId = "preview",
+                questionKey = QuestionKey.WHY,
+                term = "Export controls",
+                simpleExplanation = "Government rules restricting shipments of sensitive technology.",
+            )
+        ),
+    )
     SixQsTheme(darkTheme = true) {
-        AnalysisScreen(onBackClick = {}, initialLoading = false)
-    }
-}
-
-@Preview
-@Composable
-private fun AnalysisContentLightPreview() {
-    SixQsTheme(darkTheme = false) {
-        AnalysisScreen(onBackClick = {}, initialLoading = false)
+        AnalysisScreen(uiState = UiState.Success(previewData), onBackClick = {})
     }
 }

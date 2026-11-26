@@ -83,4 +83,8 @@
     <string name="error_rate_limit">Too many attempts. Please try again later.</string>
     <string name="error_generic">Something went wrong. Please try again.</string>
     <string name="coming_soon">Coming soon</string>
+    <string name="analysis_error_title">Analysis failed</string>
+    <string name="retry_button">Try again</string>
+    <string name="error_invalid_url">Please enter a valid http(s) article link.</string>
+    <string name="error_not_found">Analysis not found.</string>
 </resources>

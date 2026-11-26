@@ -117,5 +117,13 @@ fun Throwable.toAppException(): Throwable = when (this) {
         )
     }
 
-    else -> this
+    else -> {
+        val msg = message.orEmpty()
+        when {
+            msg.contains("DEADLINE_EXCEEDED", ignoreCase = true) -> DeadlineExceededException(cause = this)
+            msg.contains("UNAVAILABLE", ignoreCase = true) -> UnavailableException(cause = this)
+            msg.contains("RESOURCE_EXHAUSTED", ignoreCase = true) -> ResourceExhaustedException(cause = this)
+            else -> this
+        }
+    }
 }

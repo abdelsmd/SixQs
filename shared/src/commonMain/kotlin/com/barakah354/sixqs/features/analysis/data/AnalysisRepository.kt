@@ -15,8 +15,14 @@ import com.barakah354.sixqs.features.analysis.data.utils.UrlNormalizer
 import com.barakah354.sixqs.features.analysis.data.utils.sha256Hex
 import com.barakah354.sixqs.features.app.exceptions.ValidationException
 import com.barakah354.sixqs.features.auth.data.sources.local.UserPrefDataSource
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 
 class AnalysisRepository(
@@ -27,6 +33,8 @@ class AnalysisRepository(
     private val localDataSource: AnalysisLocalDataSource,
     private val userPrefDataSource: UserPrefDataSource,
 ) {
+
+    private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**
      * Full SixQs analysis pipeline:
@@ -76,10 +84,10 @@ class AnalysisRepository(
             return@runSuspendCatching cachedLocal
         }
 
-        // 3. Check Firestore remote cache
-        val remoteCached = runCatching {
-            remoteDataSource.getCachedAnalysis(analysisId)
-        }.getOrNull()
+        // 3. Check Firestore remote cache (bounded timeout so slow network never blocks)
+        val remoteCached = withTimeoutOrNull(REMOTE_CACHE_TIMEOUT_MS) {
+            runCatching { remoteDataSource.getCachedAnalysis(analysisId) }.getOrNull()
+        }
 
         if (remoteCached != null) {
             val savedLocal = localDataSource.saveAnalysis(remoteCached, createdAt = now)
@@ -106,16 +114,15 @@ class AnalysisRepository(
             sourceName = sourceName,
         )
 
-        // 6. Save locally + link history + best-effort Firestore sync
+        // 6. Save locally + link history immediately, then sync to Firestore in background
         val savedLocal = localDataSource.saveAnalysis(enriched, createdAt = now)
-        runCatching {
-            remoteDataSource.saveAnalysis(
-                analysis = enriched,
-                urlHash = urlHash,
-                lang = cleanLang,
-            )
-        }
-        linkHistoryAndSyncBestEffort(analysisId = savedLocal.analysis.id, now = now)
+        linkHistoryLocalAndSyncInBackground(
+            analysisId = savedLocal.analysis.id,
+            enriched = enriched,
+            urlHash = urlHash,
+            lang = cleanLang,
+            now = now,
+        )
 
         savedLocal
     }
@@ -180,12 +187,44 @@ class AnalysisRepository(
 
     // ----------------------------- Helpers
 
+    private suspend fun linkHistoryLocalAndSyncInBackground(
+        analysisId: String,
+        enriched: com.barakah354.sixqs.features.analysis.data.models.EnrichedAnalysis,
+        urlHash: String,
+        lang: String,
+        now: Long,
+    ) {
+        val accountId = userPrefDataSource.getUserId()
+        val entry = if (accountId != null) {
+            localDataSource.linkHistory(accountId = accountId, analysisId = analysisId, now = now)
+        } else {
+            null
+        }
+        syncScope.launch {
+            runCatching {
+                remoteDataSource.saveAnalysis(
+                    analysis = enriched,
+                    urlHash = urlHash,
+                    lang = lang,
+                )
+            }
+            if (entry != null) {
+                runCatching {
+                    remoteDataSource.upsertHistoryEntry(entry)
+                    localDataSource.markHistorySynced(entry.id)
+                }
+            }
+        }
+    }
+
     private suspend fun linkHistoryAndSyncBestEffort(analysisId: String, now: Long) {
         val accountId = userPrefDataSource.getUserId() ?: return
         val entry = localDataSource.linkHistory(accountId = accountId, analysisId = analysisId, now = now)
-        runCatching {
-            remoteDataSource.upsertHistoryEntry(entry)
-            localDataSource.markHistorySynced(entry.id)
+        syncScope.launch {
+            runCatching {
+                remoteDataSource.upsertHistoryEntry(entry)
+                localDataSource.markHistorySynced(entry.id)
+            }
         }
     }
 
@@ -204,4 +243,8 @@ class AnalysisRepository(
     }
 
     private fun nowMillis(): Long = Clock.System.now().toEpochMilliseconds()
+
+    private companion object {
+        const val REMOTE_CACHE_TIMEOUT_MS = 4_000L
+    }
 }

@@ -83,4 +83,8 @@
     <string name="error_rate_limit">Trop de tentatives. Veuillez réessayer plus tard.</string>
     <string name="error_generic">Une erreur est survenue. Veuillez réessayer.</string>
     <string name="coming_soon">Bientôt disponible</string>
+    <string name="analysis_error_title">Échec de l'analyse</string>
+    <string name="retry_button">Réessayer</string>
+    <string name="error_invalid_url">Veuillez saisir un lien d'article http(s) valide.</string>
+    <string name="error_not_found">Analyse introuvable.</string>
 </resources>

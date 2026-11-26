@@ -82,12 +82,14 @@ fun MainNavigation(
                             entry<Route.Main.Home> {
                                 HomeRoute(
                                     goToHistory = { activeBackStack.add(Route.Main.History) },
-                                    goToAnalysis = { activeBackStack.add(Route.Main.Analysis) }
+                                    goToAnalysis = { url -> activeBackStack.add(Route.Main.Analysis(url = url)) }
                                 )
                             }
 
-                            entry<Route.Main.Analysis> {
+                            entry<Route.Main.Analysis> { key ->
                                 AnalysisRoute(
+                                    url = key.url,
+                                    analysisId = key.analysisId,
                                     onBackClick = {
                                         if (activeBackStack.size > 1) activeBackStack.removeLastOrNull()
                                     }
@@ -99,7 +101,9 @@ fun MainNavigation(
                                     onBackClick = {
                                         if (activeBackStack.size > 1) activeBackStack.removeLastOrNull()
                                     },
-                                    onItemClick = { activeBackStack.add(Route.Main.Analysis) }
+                                    onItemClick = { analysisId ->
+                                        activeBackStack.add(Route.Main.Analysis(analysisId = analysisId))
+                                    }
                                 )
                             }
                         }

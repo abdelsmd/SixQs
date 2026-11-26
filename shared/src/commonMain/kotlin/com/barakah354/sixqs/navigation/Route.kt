@@ -30,7 +30,10 @@ sealed interface Route : NavKey {
         data object Home : Route
 
         @Serializable
-        data object Analysis : Route
+        data class Analysis(
+            val url: String? = null,
+            val analysisId: String? = null,
+        ) : Route
 
         @Serializable
         data object History : Route

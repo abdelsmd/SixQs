@@ -280,7 +280,7 @@ class ArticleScraperDataSourceImpl : ArticleScraperDataSource {
         const val TIMEOUT_MS = 10_000
         const val MAX_BODY_BYTES = 2 * 1024 * 1024
         const val MIN_TEXT_CHARS = 400
-        const val MAX_TEXT_CHARS = 30_000
+        const val MAX_TEXT_CHARS = 15_000
         const val USER_AGENT = "Mozilla/5.0 (compatible; SixQsBot/1.0; +https://sixqs.app/bot)"
     }
 }

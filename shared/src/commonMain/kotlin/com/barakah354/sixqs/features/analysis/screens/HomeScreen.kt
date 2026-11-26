@@ -53,7 +53,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.barakah354.sixqs.features.analysis.data.utils.UrlNormalizer
 import com.barakah354.sixqs.features.analysis.viewmodels.HomeViewModel
+import com.barakah354.sixqs.ui.components.snackbar.LocalSnackbarController
 import com.barakah354.sixqs.ui.theme.LocalThemeState
 import com.barakah354.sixqs.ui.theme.SixQsTheme
 import com.barakah354.sixqs.utils.languages.LanguagePicker
@@ -63,6 +65,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import sixqs.shared.generated.resources.Res
 import sixqs.shared.generated.resources.analyze_button
 import sixqs.shared.generated.resources.brand_short
+import sixqs.shared.generated.resources.error_invalid_url
 import sixqs.shared.generated.resources.history_button
 import sixqs.shared.generated.resources.home_headline
 import sixqs.shared.generated.resources.paste_button
@@ -91,6 +94,17 @@ fun HomeScreen(
     var showLanguagePicker by remember { mutableStateOf(false) }
     val themeState = LocalThemeState.current
     val currentLanguage = LocalAppLanguageState.current.current
+    val snackbar = LocalSnackbarController.current
+    val invalidUrlMessage = stringResource(Res.string.error_invalid_url)
+
+    fun submitUrl() {
+        val trimmed = urlInput.trim()
+        if (UrlNormalizer.normalize(trimmed) == null) {
+            snackbar.show(success = false, message = invalidUrlMessage)
+            return
+        }
+        goToAnalysis(trimmed)
+    }
 
     if (showLanguagePicker) {
         LanguagePicker(onDismiss = { showLanguagePicker = false })
@@ -208,7 +222,7 @@ fun HomeScreen(
                                     imeAction = ImeAction.Go
                                 ),
                                 keyboardActions = KeyboardActions(
-                                    onGo = { goToAnalysis(urlInput) }
+                                    onGo = { submitUrl() }
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -279,7 +293,7 @@ fun HomeScreen(
 
                 // Centered Amber Analyze Button
                 Button(
-                    onClick = { goToAnalysis(urlInput) },
+                    onClick = { submitUrl() },
                     modifier = Modifier
                         .height(48.dp)
                         .shadow(
