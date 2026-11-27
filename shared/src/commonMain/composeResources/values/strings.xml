@@ -88,6 +88,7 @@
     <string name="analysis_error_title">Analysis failed</string>
     <string name="retry_button">Try again</string>
     <string name="error_invalid_url">Please enter a valid http(s) article link.</string>
+    <string name="error_website_not_accepted">This website is not accepted.</string>
     <string name="error_not_found">Analysis not found.</string>
 
     <!-- Settings Screen -->

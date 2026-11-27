@@ -2,6 +2,8 @@ package com.barakah354.sixqs.di
 
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.barakah354.sixqs.data.config.AppRemoteConfig
+import com.barakah354.sixqs.data.config.DefaultAppRemoteConfig
 import com.barakah354.sixqs.data.database.AppDatabase
 import eu.anifantakis.lib.ksafe.KSafe
 import kotlinx.cinterop.BetaInteropApi
@@ -25,6 +27,7 @@ import platform.Foundation.NSUserDomainMask
 
 actual fun getNativeAppModule() = module {
     single<KSafe> { KSafe() }
+    single<AppRemoteConfig> { DefaultAppRemoteConfig() }
 
     // Local
     single<AppDatabase> {

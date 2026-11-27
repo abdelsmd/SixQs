@@ -96,9 +96,6 @@ import sixqs.shared.generated.resources.settings_title
 import sixqs.shared.generated.resources.terms_of_use
 import sixqs.shared.generated.resources.theme_label
 
-private const val PRIVACY_POLICY_URL = "https://sixqs.app/privacy"
-private const val TERMS_OF_USE_URL = "https://sixqs.app/terms"
-
 @Composable
 internal fun SettingsRoute(
     onBackClick: () -> Unit,
@@ -386,7 +383,7 @@ fun SettingsScreen(
                         icon = Icons.Rounded.PrivacyTip,
                         label = stringResource(Res.string.privacy_policy),
                         trailingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
-                        onClick = { runCatching { uriHandler.openUri(PRIVACY_POLICY_URL) } }
+                        onClick = { runCatching { uriHandler.openUri(uiState.privacyPolicyUrl) } }
                     )
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
@@ -395,7 +392,7 @@ fun SettingsScreen(
                         icon = Icons.Rounded.Description,
                         label = stringResource(Res.string.terms_of_use),
                         trailingIcon = Icons.AutoMirrored.Rounded.OpenInNew,
-                        onClick = { runCatching { uriHandler.openUri(TERMS_OF_USE_URL) } }
+                        onClick = { runCatching { uriHandler.openUri(uiState.termsOfUseUrl) } }
                     )
                 }
 

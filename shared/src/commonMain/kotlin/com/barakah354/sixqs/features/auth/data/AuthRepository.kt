@@ -1,6 +1,8 @@
 package com.barakah354.sixqs.features.auth.data
 
 import com.barakah354.sixqs.common.runSuspendCatching
+import com.barakah354.sixqs.data.config.AppRemoteConfig
+import com.barakah354.sixqs.data.config.DefaultAppRemoteConfig
 import com.barakah354.sixqs.features.app.exceptions.InsufficientCreditsException
 import com.barakah354.sixqs.features.app.exceptions.ValidationException
 import com.barakah354.sixqs.features.auth.data.entities.Account
@@ -23,6 +25,7 @@ class AuthRepository(
     private val userPrefDataSource: UserPrefDataSource,
     private val accountsLocalDataSource: AccountsDao,
     private val authEventBus: AuthEventBus,
+    private val appRemoteConfig: AppRemoteConfig = DefaultAppRemoteConfig(),
 ) {
 
     private val sessionMutex = Mutex()
@@ -229,7 +232,7 @@ class AuthRepository(
             authProvider = remoteUser.authProvider,
             language = existingLocal?.language ?: getPreferredLanguage() ?: DEFAULT_LANGUAGE,
             themePreference = existingLocal?.themePreference ?: ThemePreference.SYSTEM,
-            credits = existingLocal?.credits ?: Account.INITIAL_FREE_CREDITS,
+            credits = existingLocal?.credits ?: appRemoteConfig.initialFreeCredits,
             createdAt = existingLocal?.createdAt?.takeIf { it > 0L } ?: remoteUser.createdAt,
             updatedAt = now,
         )

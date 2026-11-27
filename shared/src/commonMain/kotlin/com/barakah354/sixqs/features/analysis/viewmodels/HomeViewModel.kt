@@ -2,8 +2,11 @@ package com.barakah354.sixqs.features.analysis.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.barakah354.sixqs.data.config.AppRemoteConfig
+import com.barakah354.sixqs.data.config.DefaultAppRemoteConfig
 import com.barakah354.sixqs.features.analysis.data.AnalysisRepository
 import com.barakah354.sixqs.features.analysis.data.relationships.AnalysisWithDetails
+import com.barakah354.sixqs.features.analysis.data.utils.UrlNormalizer
 import com.barakah354.sixqs.utils.system.SharedUrlHolder
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,6 +16,7 @@ import kotlinx.coroutines.flow.stateIn
 class HomeViewModel(
     analysisRepository: AnalysisRepository,
     private val sharedUrlHolder: SharedUrlHolder,
+    private val appRemoteConfig: AppRemoteConfig = DefaultAppRemoteConfig(),
 ) : ViewModel() {
 
     val latestAnalysis: StateFlow<AnalysisWithDetails?> = analysisRepository.observeSyncedHistory()
@@ -28,4 +32,7 @@ class HomeViewModel(
     fun consumeSharedUrl() {
         sharedUrlHolder.consume()
     }
+
+    fun isAcceptedNewsUrl(url: String): Boolean =
+        UrlNormalizer.isAcceptedNewsDomain(url, appRemoteConfig.acceptedNewsDomains)
 }

@@ -1,10 +1,12 @@
 package com.barakah354.sixqs.features.analysis.data.ai
 
+import com.barakah354.sixqs.data.config.RemoteConfigDefaults
+
 object AnalysisPromptBuilder {
 
-    const val DEFAULT_CLOUD_MODEL = "gemini-3.6-flash"
-    const val TEMPERATURE = 0.2f
-    const val PROMPT_VERSION = "v1"
+    const val DEFAULT_CLOUD_MODEL = RemoteConfigDefaults.AI_CLOUD_MODEL
+    const val TEMPERATURE = RemoteConfigDefaults.AI_TEMPERATURE
+    const val PROMPT_VERSION = RemoteConfigDefaults.AI_PROMPT_VERSION
 
     val ALLOWED_LANGS = setOf("en", "fr", "ar")
 

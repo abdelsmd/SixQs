@@ -3,9 +3,11 @@ package com.barakah354.sixqs.features.app.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.barakah354.sixqs.common.exceptions.toUiError
+import com.barakah354.sixqs.data.config.AppRemoteConfig
+import com.barakah354.sixqs.data.config.DefaultAppRemoteConfig
+import com.barakah354.sixqs.data.config.RemoteConfigDefaults
 import com.barakah354.sixqs.domain.UiEvent
 import com.barakah354.sixqs.features.auth.data.AuthRepository
-import com.barakah354.sixqs.features.auth.data.entities.Account
 import com.barakah354.sixqs.features.auth.data.enums.ThemePreference
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,16 +18,25 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class SettingsUiState(
-    val credits: Int = Account.INITIAL_FREE_CREDITS,
+    val credits: Int = RemoteConfigDefaults.INITIAL_FREE_CREDITS,
+    val privacyPolicyUrl: String = RemoteConfigDefaults.PRIVACY_POLICY_URL,
+    val termsOfUseUrl: String = RemoteConfigDefaults.TERMS_OF_USE_URL,
     val isLoggingOut: Boolean = false,
     val isDeletingAccount: Boolean = false,
 )
 
 class SettingsViewModel(
     private val authRepository: AuthRepository,
+    appRemoteConfig: AppRemoteConfig = DefaultAppRemoteConfig(),
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(SettingsUiState())
+    private val _uiState = MutableStateFlow(
+        SettingsUiState(
+            credits = appRemoteConfig.initialFreeCredits,
+            privacyPolicyUrl = appRemoteConfig.privacyPolicyUrl,
+            termsOfUseUrl = appRemoteConfig.termsOfUseUrl,
+        )
+    )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
     private val _events = Channel<UiEvent<Unit>>(Channel.BUFFERED)

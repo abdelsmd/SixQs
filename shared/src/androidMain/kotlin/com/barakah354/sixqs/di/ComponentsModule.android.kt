@@ -1,6 +1,8 @@
 package com.barakah354.sixqs.di
 
 import androidx.room.Room
+import com.barakah354.sixqs.data.config.AndroidAppRemoteConfig
+import com.barakah354.sixqs.data.config.AppRemoteConfig
 import com.barakah354.sixqs.data.database.AppDatabase
 import eu.anifantakis.lib.ksafe.KSafe
 import kotlinx.coroutines.Dispatchers
@@ -9,6 +11,7 @@ import org.koin.dsl.module
 
 actual fun getNativeAppModule() = module {
     single<KSafe> { KSafe(androidContext()) }
+    single<AppRemoteConfig> { AndroidAppRemoteConfig() }
 
     // Local
     single<AppDatabase> {

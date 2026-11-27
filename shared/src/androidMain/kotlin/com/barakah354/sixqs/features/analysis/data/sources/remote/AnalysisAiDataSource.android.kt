@@ -1,6 +1,8 @@
 package com.barakah354.sixqs.features.analysis.data.sources.remote
 
 import android.util.Log
+import com.barakah354.sixqs.data.config.AppRemoteConfig
+import com.barakah354.sixqs.data.config.DefaultAppRemoteConfig
 import com.barakah354.sixqs.features.analysis.data.ai.AnalysisPromptBuilder
 import com.barakah354.sixqs.features.analysis.data.enums.Confidence
 import com.barakah354.sixqs.features.analysis.data.enums.Precision
@@ -33,7 +35,9 @@ import kotlin.time.Duration.Companion.milliseconds
  * execution (falling back to cloud `gemini-3.6-flash` when on-device Gemini Nano
  * is unavailable or does not support the full structured schema).
  */
-class AnalysisAiDataSourceImpl : AnalysisAiDataSource {
+class AnalysisAiDataSourceImpl(
+    private val appRemoteConfig: AppRemoteConfig = DefaultAppRemoteConfig(),
+) : AnalysisAiDataSource {
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -129,8 +133,11 @@ class AnalysisAiDataSourceImpl : AnalysisAiDataSource {
         systemInstructionText: String,
         inferenceStrategy: InferenceStrategy,
     ): GenerativeModel {
+        val temperatureValue = appRemoteConfig.aiTemperature
+        val modelName = appRemoteConfig.aiCloudModel
+
         val config = generationConfig {
-            temperature = AnalysisPromptBuilder.TEMPERATURE
+            temperature = temperatureValue
             responseMimeType = "application/json"
             responseSchema = sixQsResponseSchema
             thinkingConfig = thinkingConfig {
@@ -143,7 +150,7 @@ class AnalysisAiDataSourceImpl : AnalysisAiDataSource {
 
         if (inferenceStrategy == InferenceStrategy.ONLY_IN_CLOUD) {
             return ai.generativeModel(
-                modelName = AnalysisPromptBuilder.DEFAULT_CLOUD_MODEL,
+                modelName = modelName,
                 generationConfig = config,
                 systemInstruction = content { text(systemInstructionText) },
                 requestOptions = requestOptions,
@@ -158,13 +165,13 @@ class AnalysisAiDataSourceImpl : AnalysisAiDataSource {
         }
 
         return ai.generativeModel(
-            modelName = AnalysisPromptBuilder.DEFAULT_CLOUD_MODEL,
+            modelName = modelName,
             generationConfig = config,
             systemInstruction = content { text(systemInstructionText) },
             requestOptions = requestOptions,
             onDeviceConfig = OnDeviceConfig(
                 mode = inferenceMode,
-                temperature = AnalysisPromptBuilder.TEMPERATURE,
+                temperature = temperatureValue,
             ),
         )
     }
@@ -280,5 +287,5 @@ class AnalysisAiDataSourceImpl : AnalysisAiDataSource {
 }
 
 actual fun getAnalysisAiDataSource() = module {
-    single<AnalysisAiDataSource> { AnalysisAiDataSourceImpl() }
+    single<AnalysisAiDataSource> { AnalysisAiDataSourceImpl(appRemoteConfig = get()) }
 }

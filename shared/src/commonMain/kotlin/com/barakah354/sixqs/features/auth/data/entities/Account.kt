@@ -2,6 +2,7 @@ package com.barakah354.sixqs.features.auth.data.entities
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.barakah354.sixqs.data.config.RemoteConfigDefaults
 import com.barakah354.sixqs.features.auth.data.enums.AuthProvider
 import com.barakah354.sixqs.features.auth.data.enums.ThemePreference
 import kotlinx.serialization.Serializable
@@ -24,6 +25,6 @@ data class Account(
     val lastSyncedAt: Long? = null
 ) {
     companion object {
-        const val INITIAL_FREE_CREDITS = 10
+        const val INITIAL_FREE_CREDITS = RemoteConfigDefaults.INITIAL_FREE_CREDITS
     }
 }

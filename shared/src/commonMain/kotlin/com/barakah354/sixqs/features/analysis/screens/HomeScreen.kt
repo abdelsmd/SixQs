@@ -69,6 +69,7 @@ import sixqs.shared.generated.resources.Res
 import sixqs.shared.generated.resources.analyze_button
 import sixqs.shared.generated.resources.brand_short
 import sixqs.shared.generated.resources.error_invalid_url
+import sixqs.shared.generated.resources.error_website_not_accepted
 import sixqs.shared.generated.resources.history_button
 import sixqs.shared.generated.resources.home_headline
 import sixqs.shared.generated.resources.paste_button
@@ -91,6 +92,7 @@ internal fun HomeRoute(
         latestAnalysis = latestAnalysis,
         pendingSharedUrl = pendingSharedUrl,
         onSharedUrlConsumed = viewModel::consumeSharedUrl,
+        isAcceptedNewsUrl = viewModel::isAcceptedNewsUrl,
         goToAnalysis = goToAnalysis,
         goToLatestAnalysis = goToLatestAnalysis,
         goToHistory = goToHistory,
@@ -103,6 +105,7 @@ fun HomeScreen(
     latestAnalysis: AnalysisWithDetails? = null,
     pendingSharedUrl: String? = null,
     onSharedUrlConsumed: () -> Unit = {},
+    isAcceptedNewsUrl: (String) -> Boolean = { true },
     goToAnalysis: (String) -> Unit,
     goToLatestAnalysis: (String) -> Unit = {},
     goToHistory: () -> Unit,
@@ -119,6 +122,7 @@ fun HomeScreen(
     val themeState = LocalThemeState.current
     val snackbar = LocalSnackbarController.current
     val invalidUrlMessage = stringResource(Res.string.error_invalid_url)
+    val unacceptedWebsiteMessage = stringResource(Res.string.error_website_not_accepted)
     val pasteFromClipboard = rememberPasteFromClipboard { pasted ->
         urlInput = pasted.trim()
     }
@@ -127,6 +131,10 @@ fun HomeScreen(
         val trimmed = urlInput.trim()
         if (UrlNormalizer.normalize(trimmed) == null) {
             snackbar.show(success = false, message = invalidUrlMessage)
+            return
+        }
+        if (!isAcceptedNewsUrl(trimmed)) {
+            snackbar.show(success = false, message = unacceptedWebsiteMessage)
             return
         }
         goToAnalysis(trimmed)

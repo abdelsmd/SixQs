@@ -1,7 +1,8 @@
 package com.barakah354.sixqs.features.analysis.data.sources.remote
 
 import com.barakah354.sixqs.data.DeltaSyncResponse
-import com.barakah354.sixqs.features.analysis.data.ai.AnalysisPromptBuilder
+import com.barakah354.sixqs.data.config.AppRemoteConfig
+import com.barakah354.sixqs.data.config.DefaultAppRemoteConfig
 import com.barakah354.sixqs.features.analysis.data.entities.HistoryEntryEntity
 import com.barakah354.sixqs.features.analysis.data.enums.SyncStatus
 import com.barakah354.sixqs.features.analysis.data.models.EnrichedAnalysis
@@ -16,6 +17,7 @@ import org.koin.dsl.module
 
 class AnalysisRemoteDataSourceImpl(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
+    private val appRemoteConfig: AppRemoteConfig = DefaultAppRemoteConfig(),
 ) : AnalysisRemoteDataSource {
 
     private val json = Json {
@@ -66,8 +68,8 @@ class AnalysisRemoteDataSourceImpl(
             FIELD_SOURCE_NAME to analysis.sourceName,
             FIELD_CANONICAL_URL to analysis.canonicalUrl,
             FIELD_PAYLOAD_JSON to payloadJson,
-            FIELD_MODEL to AnalysisPromptBuilder.DEFAULT_CLOUD_MODEL,
-            FIELD_PROMPT_VERSION to AnalysisPromptBuilder.PROMPT_VERSION,
+            FIELD_MODEL to appRemoteConfig.aiCloudModel,
+            FIELD_PROMPT_VERSION to appRemoteConfig.aiPromptVersion,
             FIELD_HIT_COUNT to 1L,
             FIELD_UPDATED_AT to now,
         )
@@ -209,5 +211,5 @@ class AnalysisRemoteDataSourceImpl(
 }
 
 actual fun getAnalysisRemoteDataSource() = module {
-    single<AnalysisRemoteDataSource> { AnalysisRemoteDataSourceImpl() }
+    single<AnalysisRemoteDataSource> { AnalysisRemoteDataSourceImpl(appRemoteConfig = get()) }
 }

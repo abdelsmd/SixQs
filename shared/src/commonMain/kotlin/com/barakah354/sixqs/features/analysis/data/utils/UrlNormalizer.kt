@@ -111,7 +111,16 @@ object UrlNormalizer {
 
     fun extractHost(url: String): String {
         val afterScheme = url.substringAfter("://", url)
-        return afterScheme.substringBefore('/').substringBefore(':')
+        return afterScheme.substringBefore('/').substringBefore(':').lowercase()
+    }
+
+    fun isAcceptedNewsDomain(url: String, acceptedDomains: Set<String>): Boolean {
+        val normalized = normalize(url) ?: return false
+        val host = extractHost(normalized).removePrefix("www.")
+        if (host.isEmpty()) return false
+        return acceptedDomains.any { domain ->
+            host == domain || host.endsWith(".$domain")
+        }
     }
 }
 

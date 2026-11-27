@@ -23,6 +23,7 @@ val authModule = module {
             accountsLocalDataSource = get(),
             userPrefDataSource = get(),
             authEventBus = get(),
+            appRemoteConfig = get(),
         )
     }
 

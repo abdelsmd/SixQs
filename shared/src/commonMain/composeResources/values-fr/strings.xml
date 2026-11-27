@@ -88,6 +88,7 @@
     <string name="analysis_error_title">Échec de l'analyse</string>
     <string name="retry_button">Réessayer</string>
     <string name="error_invalid_url">Veuillez saisir un lien d'article http(s) valide.</string>
+    <string name="error_website_not_accepted">Ce site web n'est pas accepté.</string>
     <string name="error_not_found">Analyse introuvable.</string>
 
     <!-- Settings Screen -->
