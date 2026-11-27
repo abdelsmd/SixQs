@@ -2,7 +2,6 @@ package com.barakah354.sixqs.features.analysis.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,18 +14,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentPasteGo
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -37,7 +32,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,8 +52,6 @@ import com.barakah354.sixqs.features.analysis.viewmodels.HomeViewModel
 import com.barakah354.sixqs.ui.components.snackbar.LocalSnackbarController
 import com.barakah354.sixqs.ui.theme.LocalThemeState
 import com.barakah354.sixqs.ui.theme.SixQsTheme
-import com.barakah354.sixqs.utils.languages.LanguagePicker
-import com.barakah354.sixqs.utils.languages.LocalAppLanguageState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import sixqs.shared.generated.resources.Res
@@ -69,19 +61,20 @@ import sixqs.shared.generated.resources.error_invalid_url
 import sixqs.shared.generated.resources.history_button
 import sixqs.shared.generated.resources.home_headline
 import sixqs.shared.generated.resources.paste_button
-import sixqs.shared.generated.resources.select_language
-import sixqs.shared.generated.resources.toggle_theme
+import sixqs.shared.generated.resources.settings_title
 import sixqs.shared.generated.resources.url_input_placeholder
 
 @Composable
 internal fun HomeRoute(
     goToAnalysis: (String) -> Unit,
     goToHistory: () -> Unit,
+    goToSettings: () -> Unit = {},
     viewModel: HomeViewModel = koinViewModel()
 ) {
     HomeScreen(
         goToAnalysis = goToAnalysis,
-        goToHistory = goToHistory
+        goToHistory = goToHistory,
+        goToSettings = goToSettings,
     )
 }
 
@@ -89,11 +82,10 @@ internal fun HomeRoute(
 fun HomeScreen(
     goToAnalysis: (String) -> Unit,
     goToHistory: () -> Unit,
+    goToSettings: () -> Unit = {},
 ) {
     var urlInput by rememberSaveable { mutableStateOf("") }
-    var showLanguagePicker by remember { mutableStateOf(false) }
     val themeState = LocalThemeState.current
-    val currentLanguage = LocalAppLanguageState.current.current
     val snackbar = LocalSnackbarController.current
     val invalidUrlMessage = stringResource(Res.string.error_invalid_url)
 
@@ -106,17 +98,13 @@ fun HomeScreen(
         goToAnalysis(trimmed)
     }
 
-    if (showLanguagePicker) {
-        LanguagePicker(onDismiss = { showLanguagePicker = false })
-    }
-
     AmbientGlowBackground {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            // Top Bar: "6Qs" logo on left, Theme toggle & History icon on right
+            // Top Bar: "6Qs" logo on left, History & Settings icons on right
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -137,17 +125,17 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    IconButton(onClick = { themeState.toggle() }) {
-                        Icon(
-                            imageVector = if (themeState.isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                            contentDescription = stringResource(Res.string.toggle_theme),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                     IconButton(onClick = goToHistory) {
                         Icon(
                             imageVector = Icons.Rounded.History,
                             contentDescription = stringResource(Res.string.history_button),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    IconButton(onClick = goToSettings) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = stringResource(Res.string.settings_title),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -241,50 +229,6 @@ fun HomeScreen(
                                 modifier = Modifier.size(20.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        }
-
-                        // Vertical Divider
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(22.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant)
-                        )
-
-                        Spacer(modifier = Modifier.width(6.dp))
-
-                        // Inline Language Selector Pill
-                        Surface(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .clickable { showLanguagePicker = true },
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Translate,
-                                    contentDescription = stringResource(Res.string.select_language),
-                                    modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = currentLanguage.label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1
-                                )
-                                Icon(
-                                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
                         }
                     }
                 }

@@ -88,4 +88,22 @@
     <string name="retry_button">Try again</string>
     <string name="error_invalid_url">Please enter a valid http(s) article link.</string>
     <string name="error_not_found">Analysis not found.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_preferences">Preferences</string>
+    <string name="theme_label">Dark theme</string>
+    <string name="language_label">Language</string>
+    <string name="settings_legal">Legal</string>
+    <string name="privacy_policy">Privacy Policy</string>
+    <string name="terms_of_use">Terms of Use</string>
+    <string name="settings_account">Account</string>
+    <string name="logout_button">Log out</string>
+    <string name="delete_account_button">Delete account</string>
+    <string name="delete_account_dialog_title">Delete account?</string>
+    <string name="delete_account_dialog_message">This will permanently delete your account and saved history. This action cannot be undone.</string>
+    <string name="delete_account_password_hint">Current password (if required)</string>
+    <string name="cancel_button">Cancel</string>
+    <string name="confirm_delete_button">Delete</string>
+    <string name="error_recent_login_required">Please enter your current password to confirm account deletion.</string>
 </resources>

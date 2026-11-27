@@ -24,6 +24,7 @@ import com.barakah354.sixqs.features.analysis.screens.AnalysisRoute
 import com.barakah354.sixqs.features.analysis.screens.HistoryRoute
 import com.barakah354.sixqs.features.analysis.screens.HomeRoute
 import com.barakah354.sixqs.features.app.AppViewModel
+import com.barakah354.sixqs.features.app.screens.SettingsRoute
 import com.barakah354.sixqs.navigation.Route
 import com.barakah354.sixqs.utils.languages.LanguageManager.currentLanguage
 import kotlinx.serialization.modules.SerializersModule
@@ -82,7 +83,16 @@ fun MainNavigation(
                             entry<Route.Main.Home> {
                                 HomeRoute(
                                     goToHistory = { activeBackStack.add(Route.Main.History) },
-                                    goToAnalysis = { url -> activeBackStack.add(Route.Main.Analysis(url = url)) }
+                                    goToAnalysis = { url -> activeBackStack.add(Route.Main.Analysis(url = url)) },
+                                    goToSettings = { activeBackStack.add(Route.Main.Settings) },
+                                )
+                            }
+
+                            entry<Route.Main.Settings> {
+                                SettingsRoute(
+                                    onBackClick = {
+                                        if (activeBackStack.size > 1) activeBackStack.removeLastOrNull()
+                                    }
                                 )
                             }
 

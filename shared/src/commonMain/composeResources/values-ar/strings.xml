@@ -88,4 +88,22 @@
     <string name="retry_button">حاول مرة أخرى</string>
     <string name="error_invalid_url">يرجى إدخال رابط مقال http(s) صالح.</string>
     <string name="error_not_found">لم يتم العثور على التحليل.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_preferences">التفضيلات</string>
+    <string name="theme_label">المظهر الداكن</string>
+    <string name="language_label">اللغة</string>
+    <string name="settings_legal">معلومات قانونية</string>
+    <string name="privacy_policy">سياسة الخصوصية</string>
+    <string name="terms_of_use">شروط الاستخدام</string>
+    <string name="settings_account">الحساب</string>
+    <string name="logout_button">تسجيل الخروج</string>
+    <string name="delete_account_button">حذف الحساب</string>
+    <string name="delete_account_dialog_title">حذف الحساب؟</string>
+    <string name="delete_account_dialog_message">سيؤدي هذا إلى حذف حسابك وسجلك نهائياً. لا يمكن التراجع عن هذا الإجراء.</string>
+    <string name="delete_account_password_hint">كلمة المرور الحالية (إن طُلبت)</string>
+    <string name="cancel_button">إلغاء</string>
+    <string name="confirm_delete_button">حذف</string>
+    <string name="error_recent_login_required">يرجى إدخال كلمة المرور الحالية لتأكيد حذف الحساب.</string>
 </resources>

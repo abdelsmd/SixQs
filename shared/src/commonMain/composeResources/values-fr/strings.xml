@@ -88,4 +88,22 @@
     <string name="retry_button">Réessayer</string>
     <string name="error_invalid_url">Veuillez saisir un lien d'article http(s) valide.</string>
     <string name="error_not_found">Analyse introuvable.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Paramètres</string>
+    <string name="settings_preferences">Préférences</string>
+    <string name="theme_label">Thème sombre</string>
+    <string name="language_label">Langue</string>
+    <string name="settings_legal">Mentions légales</string>
+    <string name="privacy_policy">Politique de confidentialité</string>
+    <string name="terms_of_use">Conditions d'utilisation</string>
+    <string name="settings_account">Compte</string>
+    <string name="logout_button">Se déconnecter</string>
+    <string name="delete_account_button">Supprimer le compte</string>
+    <string name="delete_account_dialog_title">Supprimer le compte ?</string>
+    <string name="delete_account_dialog_message">Cette action supprimera définitivement votre compte et votre historique. Elle est irréversible.</string>
+    <string name="delete_account_password_hint">Mot de passe actuel (si requis)</string>
+    <string name="cancel_button">Annuler</string>
+    <string name="confirm_delete_button">Supprimer</string>
+    <string name="error_recent_login_required">Veuillez saisir votre mot de passe actuel pour confirmer la suppression.</string>
 </resources>
