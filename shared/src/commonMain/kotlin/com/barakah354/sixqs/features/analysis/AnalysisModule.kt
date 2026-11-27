@@ -42,6 +42,7 @@ val analysisModule = module {
             localDataSource = get(),
             userPrefDataSource = get(),
             syncCallWrapper = get(),
+            authRepository = get(),
         )
     }
 

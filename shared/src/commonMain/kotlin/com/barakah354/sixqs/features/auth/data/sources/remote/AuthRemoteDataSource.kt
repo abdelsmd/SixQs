@@ -42,6 +42,10 @@ interface AuthRemoteDataSource {
 
     suspend fun updateThemePreference(themePreference: ThemePreference)
 
+    suspend fun updateCredits(credits: Int)
+
+    suspend fun deductCredit()
+
     suspend fun syncUserProfile(account: Account): Account
 
     // ----------------------------- Session & Lifecycle

@@ -106,4 +106,10 @@
     <string name="cancel_button">Annuler</string>
     <string name="confirm_delete_button">Supprimer</string>
     <string name="error_recent_login_required">Veuillez saisir votre mot de passe actuel pour confirmer la suppression.</string>
+    <string name="error_insufficient_credits">Vous n'avez plus de crédits. Rechargez vos crédits pour analyser de nouveaux articles.</string>
+
+    <!-- Credits -->
+    <string name="credit_title">Crédit</string>
+    <string name="credits_remaining_format">%1$d restants</string>
+    <string name="get_credit_button">Obtenir des crédits</string>
 </resources>

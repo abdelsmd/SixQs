@@ -27,12 +27,14 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.PrivacyTip
+import androidx.compose.material.icons.rounded.Toll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -74,6 +76,8 @@ import sixqs.shared.generated.resources.Res
 import sixqs.shared.generated.resources.back_to_home
 import sixqs.shared.generated.resources.cancel_button
 import sixqs.shared.generated.resources.confirm_delete_button
+import sixqs.shared.generated.resources.credit_title
+import sixqs.shared.generated.resources.credits_remaining_format
 import sixqs.shared.generated.resources.delete_account_button
 import sixqs.shared.generated.resources.delete_account_dialog_message
 import sixqs.shared.generated.resources.delete_account_dialog_title
@@ -81,6 +85,7 @@ import sixqs.shared.generated.resources.delete_account_password_hint
 import sixqs.shared.generated.resources.error_generic
 import sixqs.shared.generated.resources.error_network
 import sixqs.shared.generated.resources.error_recent_login_required
+import sixqs.shared.generated.resources.get_credit_button
 import sixqs.shared.generated.resources.language_label
 import sixqs.shared.generated.resources.logout_button
 import sixqs.shared.generated.resources.privacy_policy
@@ -266,6 +271,56 @@ fun SettingsScreen(
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
+                // Section 0: Credit
+                SettingsSection(
+                    title = stringResource(Res.string.credit_title),
+                    isDark = themeState.isDark
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Toll,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Column {
+                                Text(
+                                    text = stringResource(Res.string.credit_title),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = stringResource(Res.string.credits_remaining_format, uiState.credits),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+
+                        OutlinedButton(
+                            onClick = { /* To be implemented later */ },
+                            enabled = false,
+                            shape = CircleShape,
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.get_credit_button),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+                }
+
                 // Section 1: Preferences (Theme + Language)
                 SettingsSection(
                     title = stringResource(Res.string.settings_preferences),

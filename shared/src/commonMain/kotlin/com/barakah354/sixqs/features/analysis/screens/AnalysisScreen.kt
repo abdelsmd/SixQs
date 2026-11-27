@@ -95,6 +95,7 @@ import sixqs.shared.generated.resources.analyzing_article
 import sixqs.shared.generated.resources.analyzing_subtitle
 import sixqs.shared.generated.resources.back_to_home
 import sixqs.shared.generated.resources.error_generic
+import sixqs.shared.generated.resources.error_insufficient_credits
 import sixqs.shared.generated.resources.error_invalid_url
 import sixqs.shared.generated.resources.error_network
 import sixqs.shared.generated.resources.error_not_found
@@ -289,6 +290,7 @@ private fun AnalysisErrorContent(
         UiError.RateLimitExceeded,
         UiError.QuotaExceeded -> stringResource(Res.string.error_rate_limit)
         UiError.NotFound -> stringResource(Res.string.error_not_found)
+        UiError.InsufficientCredits -> stringResource(Res.string.error_insufficient_credits)
         UiError.BadRequest -> stringResource(Res.string.error_invalid_url)
         is UiError.Validation -> error.fields.values.firstOrNull() ?: stringResource(Res.string.error_invalid_url)
         is UiError.Unknown -> error.message?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.error_generic)

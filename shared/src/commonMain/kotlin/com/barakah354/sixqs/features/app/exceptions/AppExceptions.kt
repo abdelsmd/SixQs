@@ -101,6 +101,12 @@ class TooManyRequestsException(
     cause: Throwable? = null,
 ) : AppBusinessException(message = message, errorCode = "too-many-requests", cause = cause)
 
+/** Thrown when user has no remaining analysis credits. */
+class InsufficientCreditsException(
+    message: String = "Insufficient credits to perform a new analysis",
+    cause: Throwable? = null,
+) : AppBusinessException(message = message, errorCode = "insufficient-credits", cause = cause)
+
 // Aliases for compatibility
 typealias NotFoundException = DocumentNotFoundException
 typealias ForbiddenException = PermissionDeniedException

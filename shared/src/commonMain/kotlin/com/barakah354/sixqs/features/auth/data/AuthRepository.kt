@@ -1,6 +1,7 @@
 package com.barakah354.sixqs.features.auth.data
 
 import com.barakah354.sixqs.common.runSuspendCatching
+import com.barakah354.sixqs.features.app.exceptions.InsufficientCreditsException
 import com.barakah354.sixqs.features.app.exceptions.ValidationException
 import com.barakah354.sixqs.features.auth.data.entities.Account
 import com.barakah354.sixqs.features.auth.data.enums.ThemePreference
@@ -44,6 +45,22 @@ class AuthRepository(
     suspend fun getCurrentAccount(): Account? {
         val userId = getUserId() ?: return null
         return accountsLocalDataSource.getAccountById(userId)
+    }
+
+    suspend fun getCredits(): Int = getCurrentAccount()?.credits ?: 0
+
+    suspend fun deductCredit(): Result<Unit> = runSuspendCatching {
+        val userId = getUserId() ?: throw UnauthenticatedException()
+        val updatedRows = accountsLocalDataSource.deductCredit(
+            accountId = userId,
+            updatedAt = nowMillis(),
+        )
+        if (updatedRows == 0) {
+            throw InsufficientCreditsException()
+        }
+        if (authRemoteDataSource.getCurrentUser() != null) {
+            runCatching { authRemoteDataSource.deductCredit() }
+        }
     }
 
     suspend fun isEmailVerified(): Result<Boolean> = runSuspendCatching {
@@ -203,6 +220,7 @@ class AuthRepository(
             authProvider = remoteUser.authProvider,
             language = existingLocal?.language ?: getPreferredLanguage() ?: DEFAULT_LANGUAGE,
             themePreference = existingLocal?.themePreference ?: ThemePreference.SYSTEM,
+            credits = existingLocal?.credits ?: Account.INITIAL_FREE_CREDITS,
             createdAt = existingLocal?.createdAt?.takeIf { it > 0L } ?: remoteUser.createdAt,
             updatedAt = now,
         )

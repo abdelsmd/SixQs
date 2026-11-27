@@ -18,7 +18,12 @@ data class Account(
     val authProvider: AuthProvider = AuthProvider.ANONYMOUS,
     val language: String = "en",
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
+    val credits: Int = INITIAL_FREE_CREDITS,
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
     val lastSyncedAt: Long? = null
-)
+) {
+    companion object {
+        const val INITIAL_FREE_CREDITS = 10
+    }
+}

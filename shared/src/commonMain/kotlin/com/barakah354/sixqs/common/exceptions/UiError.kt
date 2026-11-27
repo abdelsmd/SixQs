@@ -4,6 +4,7 @@ import com.barakah354.sixqs.features.app.exceptions.BadRequestException
 import com.barakah354.sixqs.features.app.exceptions.DeadlineExceededException
 import com.barakah354.sixqs.features.app.exceptions.DocumentAlreadyExistsException
 import com.barakah354.sixqs.features.app.exceptions.DocumentNotFoundException
+import com.barakah354.sixqs.features.app.exceptions.InsufficientCreditsException
 import com.barakah354.sixqs.features.app.exceptions.NetworkException
 import com.barakah354.sixqs.features.app.exceptions.PermissionDeniedException
 import com.barakah354.sixqs.features.app.exceptions.ResourceExhaustedException
@@ -46,6 +47,7 @@ sealed class UiError {
     data object ServerUnreachable : UiError()
 
     // Client & Validation
+    data object InsufficientCredits : UiError()
     data class Validation(val fields: Map<String, String>) : UiError()
     data class Unknown(val message: String?) : UiError()
 }
@@ -71,6 +73,7 @@ fun Throwable.toUiError(): UiError = when (this) {
     is DeadlineExceededException -> UiError.Timeout
 
     // Common exceptions
+    is InsufficientCreditsException -> UiError.InsufficientCredits
     is ValidationException -> UiError.Validation(this.errors)
     is NetworkException -> UiError.NetworkUnavailable
     is BadRequestException -> UiError.BadRequest

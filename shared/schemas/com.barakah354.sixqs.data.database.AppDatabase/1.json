@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "e12b4aaafeef8c5d18cdcb8a9090a436",
+    "identityHash": "272a65070ea48716dbef0c914851730b",
     "entities": [
       {
         "tableName": "accounts",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `email` TEXT, `displayName` TEXT, `authProvider` TEXT NOT NULL, `language` TEXT NOT NULL, `themePreference` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `lastSyncedAt` INTEGER, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `email` TEXT, `displayName` TEXT, `authProvider` TEXT NOT NULL, `language` TEXT NOT NULL, `themePreference` TEXT NOT NULL, `credits` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `lastSyncedAt` INTEGER, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -40,6 +40,12 @@
             "fieldPath": "themePreference",
             "columnName": "themePreference",
             "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "credits",
+            "columnName": "credits",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
@@ -706,7 +712,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e12b4aaafeef8c5d18cdcb8a9090a436')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '272a65070ea48716dbef0c914851730b')"
     ]
   }
 }

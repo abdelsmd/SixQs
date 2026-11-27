@@ -31,6 +31,12 @@ interface AccountsDao {
     @Query("UPDATE accounts SET displayName = :displayName, updatedAt = :updatedAt WHERE id = :accountId")
     suspend fun updateDisplayName(accountId: String, displayName: String, updatedAt: Long)
 
+    @Query("UPDATE accounts SET credits = :credits, updatedAt = :updatedAt WHERE id = :accountId")
+    suspend fun updateCredits(accountId: String, credits: Int, updatedAt: Long)
+
+    @Query("UPDATE accounts SET credits = credits - 1, updatedAt = :updatedAt WHERE id = :accountId AND credits > 0")
+    suspend fun deductCredit(accountId: String, updatedAt: Long): Int
+
     @Query("UPDATE accounts SET lastSyncedAt = :syncedAt WHERE id = :accountId")
     suspend fun updateLastSyncedAt(accountId: String, syncedAt: Long)
 

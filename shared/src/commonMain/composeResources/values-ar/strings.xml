@@ -106,4 +106,10 @@
     <string name="cancel_button">إلغاء</string>
     <string name="confirm_delete_button">حذف</string>
     <string name="error_recent_login_required">يرجى إدخال كلمة المرور الحالية لتأكيد حذف الحساب.</string>
+    <string name="error_insufficient_credits">لم يتبقَّ لديك رصيد. اشحن رصيدك لتحليل مقالات جديدة.</string>
+
+    <!-- Credits -->
+    <string name="credit_title">الرصيد</string>
+    <string name="credits_remaining_format">المتبقي %1$d</string>
+    <string name="get_credit_button">الحصول على رصيد</string>
 </resources>

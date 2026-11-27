@@ -14,7 +14,9 @@ import com.barakah354.sixqs.features.analysis.data.sources.remote.ArticleScraper
 import com.barakah354.sixqs.features.analysis.data.sources.remote.InferenceStrategy
 import com.barakah354.sixqs.features.analysis.data.utils.UrlNormalizer
 import com.barakah354.sixqs.features.analysis.data.utils.sha256Hex
+import com.barakah354.sixqs.features.app.exceptions.InsufficientCreditsException
 import com.barakah354.sixqs.features.app.exceptions.ValidationException
+import com.barakah354.sixqs.features.auth.data.AuthRepository
 import com.barakah354.sixqs.features.auth.data.sources.local.UserPrefDataSource
 import com.barakah354.sixqs.utils.SyncCallWrapper
 import com.barakah354.sixqs.utils.Synced
@@ -39,6 +41,7 @@ class AnalysisRepository(
     private val localDataSource: AnalysisLocalDataSource,
     private val userPrefDataSource: UserPrefDataSource,
     private val syncCallWrapper: SyncCallWrapper,
+    private val authRepository: AuthRepository,
 ) {
 
     private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -76,6 +79,11 @@ class AnalysisRepository(
             return@runSuspendCatching cachedLocal
         }
 
+        // Ensure the user has at least 1 credit before fetching from Firestore or calling AI
+        if (authRepository.getCredits() <= 0) {
+            throw InsufficientCreditsException()
+        }
+
         // 1. Fetch & extract article
         val extracted = scraperDataSource.fetchAndExtract(normalizedUrl)
         val canonicalRaw = extracted.canonicalUrl ?: normalizedUrl
@@ -98,6 +106,7 @@ class AnalysisRepository(
 
         if (remoteCached != null) {
             val savedLocal = localDataSource.saveAnalysis(remoteCached, createdAt = now)
+            deductCreditInBackground()
             linkHistoryAndSyncBestEffort(analysisId = savedLocal.analysis.id, now = now)
             return@runSuspendCatching savedLocal
         }
@@ -121,8 +130,9 @@ class AnalysisRepository(
             sourceName = sourceName,
         )
 
-        // 6. Save locally + link history immediately, then sync to Firestore in background
+        // 6. Save locally + deduct 1 credit + link history + sync to Firestore in background
         val savedLocal = localDataSource.saveAnalysis(enriched, createdAt = now)
+        deductCreditInBackground()
         linkHistoryLocalAndSyncInBackground(
             analysisId = savedLocal.analysis.id,
             enriched = enriched,
@@ -236,6 +246,12 @@ class AnalysisRepository(
     }
 
     // ----------------------------- Helpers
+
+    private fun deductCreditInBackground() {
+        syncScope.launch {
+            authRepository.deductCredit()
+        }
+    }
 
     private suspend fun linkHistoryLocalAndSyncInBackground(
         analysisId: String,

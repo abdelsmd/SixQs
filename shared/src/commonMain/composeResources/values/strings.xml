@@ -106,4 +106,10 @@
     <string name="cancel_button">Cancel</string>
     <string name="confirm_delete_button">Delete</string>
     <string name="error_recent_login_required">Please enter your current password to confirm account deletion.</string>
+    <string name="error_insufficient_credits">You have no credits left. Recharge your credits to analyze new articles.</string>
+
+    <!-- Credits -->
+    <string name="credit_title">Credit</string>
+    <string name="credits_remaining_format">%1$d remaining</string>
+    <string name="get_credit_button">Get credit</string>
 </resources>

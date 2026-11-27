@@ -10,6 +10,7 @@ import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.userProfileChangeRequest
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import org.koin.dsl.module
@@ -115,6 +116,30 @@ class AuthRemoteDataSourceImpl(
             ).awaitResult()
         }
 
+    override suspend fun updateCredits(credits: Int): Unit = safeFirebaseCall {
+        val user = requireCurrentFirebaseUser()
+        val now = System.currentTimeMillis()
+        usersCollection.document(user.uid).set(
+            mapOf(
+                FIELD_CREDITS to credits,
+                FIELD_UPDATED_AT to now,
+            ),
+            SetOptions.merge(),
+        ).awaitResult()
+    }
+
+    override suspend fun deductCredit(): Unit = safeFirebaseCall {
+        val user = requireCurrentFirebaseUser()
+        val now = System.currentTimeMillis()
+        usersCollection.document(user.uid).set(
+            mapOf(
+                FIELD_CREDITS to FieldValue.increment(-1L),
+                FIELD_UPDATED_AT to now,
+            ),
+            SetOptions.merge(),
+        ).awaitResult()
+    }
+
     override suspend fun syncUserProfile(account: Account): Account = safeFirebaseCall {
         val docRef = usersCollection.document(account.id)
         val snapshot = docRef.get().awaitResult()
@@ -127,6 +152,7 @@ class AuthRemoteDataSourceImpl(
                 ?: account.themePreference
             val remoteDisplayName = snapshot.getString(FIELD_DISPLAY_NAME) ?: account.displayName
             val remoteEmail = snapshot.getString(FIELD_EMAIL) ?: account.email
+            val remoteCredits = snapshot.getLong(FIELD_CREDITS)?.toInt() ?: account.credits
             val remoteCreatedAt = snapshot.getLong(FIELD_CREATED_AT) ?: account.createdAt
             val remoteUpdatedAt = snapshot.getLong(FIELD_UPDATED_AT) ?: now
 
@@ -135,6 +161,7 @@ class AuthRemoteDataSourceImpl(
                 displayName = remoteDisplayName,
                 language = remoteLanguage,
                 themePreference = remoteTheme,
+                credits = remoteCredits,
                 createdAt = remoteCreatedAt,
                 updatedAt = remoteUpdatedAt,
                 lastSyncedAt = now,
@@ -148,6 +175,7 @@ class AuthRemoteDataSourceImpl(
                 FIELD_AUTH_PROVIDER to account.authProvider.value,
                 FIELD_LANGUAGE to account.language,
                 FIELD_THEME_PREFERENCE to account.themePreference.value,
+                FIELD_CREDITS to account.credits,
                 FIELD_CREATED_AT to createdAt,
                 FIELD_UPDATED_AT to now,
             )
@@ -227,6 +255,7 @@ class AuthRemoteDataSourceImpl(
         const val FIELD_AUTH_PROVIDER = "authProvider"
         const val FIELD_LANGUAGE = "language"
         const val FIELD_THEME_PREFERENCE = "themePreference"
+        const val FIELD_CREDITS = "credits"
         const val FIELD_CREATED_AT = "createdAt"
         const val FIELD_UPDATED_AT = "updatedAt"
     }
