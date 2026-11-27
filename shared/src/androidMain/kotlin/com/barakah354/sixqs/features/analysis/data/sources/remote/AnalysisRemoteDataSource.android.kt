@@ -1,5 +1,6 @@
 package com.barakah354.sixqs.features.analysis.data.sources.remote
 
+import com.barakah354.sixqs.data.DeltaSyncResponse
 import com.barakah354.sixqs.features.analysis.data.ai.AnalysisPromptBuilder
 import com.barakah354.sixqs.features.analysis.data.entities.HistoryEntryEntity
 import com.barakah354.sixqs.features.analysis.data.enums.SyncStatus
@@ -10,6 +11,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.encodeToJsonElement
 import org.koin.dsl.module
 
 class AnalysisRemoteDataSourceImpl(
@@ -133,7 +135,54 @@ class AnalysisRemoteDataSourceImpl(
             }
         }
 
+    override suspend fun fetchHistoryDelta(
+        accountId: String,
+        sinceTimestamp: Long,
+    ): DeltaSyncResponse = safeFirebaseCall {
+        val query = if (sinceTimestamp > 0L) {
+            userHistoryCollection(accountId).whereGreaterThan(FIELD_UPDATED_AT, sinceTimestamp)
+        } else {
+            userHistoryCollection(accountId)
+        }
+        val snapshot = query.get().awaitResult()
+        val serverTime = System.currentTimeMillis()
+
+        val upserts = mutableListOf<kotlinx.serialization.json.JsonElement>()
+        val deletes = mutableListOf<String>()
+
+        for (doc in snapshot.documents) {
+            val isDeleted = doc.getBoolean(FIELD_IS_DELETED) ?: false
+            if (isDeleted) {
+                deletes.add(doc.id)
+                continue
+            }
+            val analysisId = doc.getString(FIELD_ANALYSIS_ID) ?: continue
+            val createdAt = doc.getLong(FIELD_CREATED_AT) ?: 0L
+            val updatedAt = doc.getLong(FIELD_UPDATED_AT) ?: createdAt
+            val entry = HistoryEntryEntity(
+                id = doc.id,
+                accountId = accountId,
+                analysisId = analysisId,
+                isBookmarked = doc.getBoolean(FIELD_IS_BOOKMARKED) ?: false,
+                createdAt = createdAt,
+                updatedAt = updatedAt,
+                lastViewedAt = doc.getLong(FIELD_LAST_VIEWED_AT) ?: createdAt,
+                isDeleted = false,
+                syncStatus = SyncStatus.SYNCED,
+            )
+            upserts.add(json.encodeToJsonElement(entry))
+        }
+
+        DeltaSyncResponse(
+            items = if (upserts.isEmpty()) emptyMap() else mapOf(ENTITY_HISTORY to upserts),
+            deletedIds = if (deletes.isEmpty()) emptyMap() else mapOf(ENTITY_HISTORY to deletes),
+            serverTime = serverTime,
+            hasMore = false,
+        )
+    }
+
     private companion object {
+        const val ENTITY_HISTORY = "history"
         const val ANALYSES_COLLECTION = "analyses"
         const val USERS_COLLECTION = "users"
         const val HISTORY_SUBCOLLECTION = "history"

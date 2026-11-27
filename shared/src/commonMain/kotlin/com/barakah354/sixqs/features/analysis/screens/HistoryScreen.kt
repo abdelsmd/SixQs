@@ -1,8 +1,10 @@
 package com.barakah354.sixqs.features.analysis.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,93 +23,71 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.barakah354.sixqs.features.analysis.data.relationships.HistoryWithAnalysis
 import com.barakah354.sixqs.features.analysis.viewmodels.HistoryViewModel
 import com.barakah354.sixqs.ui.theme.LocalThemeState
 import com.barakah354.sixqs.ui.theme.SixQsTheme
+import com.barakah354.sixqs.utils.SyncStatus
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import sixqs.shared.generated.resources.Res
 import sixqs.shared.generated.resources.back_to_home
+import sixqs.shared.generated.resources.empty_history
 import sixqs.shared.generated.resources.questions_badge
 import sixqs.shared.generated.resources.recent_analyses
 import sixqs.shared.generated.resources.search_history_placeholder
-
-private data class DummyHistoryItem(
-    val id: String,
-    val title: String,
-    val source: String,
-    val date: String,
-    val summarySnippet: String
-)
-
-private val DummyHistoryItems = listOf(
-    DummyHistoryItem(
-        id = "1",
-        title = "What Jensen Huang's return to Nvidia teaches China's Xi about Trump",
-        source = "www.bbc.com",
-        date = "Today, 17:44",
-        summarySnippet = "Jensen Huang reinstated as Nvidia CEO amid ongoing espionage investigations."
-    ),
-    DummyHistoryItem(
-        id = "2",
-        title = "Global Cities Unveil Joint Initiative to Cut Urban Carbon Emissions by 40%",
-        source = "www.reuters.com",
-        date = "Yesterday",
-        summarySnippet = "42 mayors signed a joint clean-transit and building retrofit compact in Geneva."
-    ),
-    DummyHistoryItem(
-        id = "3",
-        title = "Researchers Demonstrate Solid-State Battery With 1,000-Cycle Fast Charging",
-        source = "www.techpulse.example",
-        date = "Nov 23, 2026",
-        summarySnippet = "A ceramic electrolyte design reduces charging time to 12 minutes without degradation."
-    ),
-    DummyHistoryItem(
-        id = "4",
-        title = "European Rail Operators Announce Six New Overnight Cross-Border Routes",
-        source = "www.euromonitor.example",
-        date = "Nov 20, 2026",
-        summarySnippet = "New sleeper trains will connect Paris, Milan, Vienna, and Berlin starting next summer."
-    )
-)
 
 @Composable
 internal fun HistoryRoute(
     onBackClick: () -> Unit,
     onItemClick: (String) -> Unit = {},
-    viewModel: HistoryViewModel = koinViewModel()
+    viewModel: HistoryViewModel = koinViewModel(),
 ) {
+    val syncedHistory by viewModel.syncedHistory.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsState()
+
     HistoryScreen(
+        items = syncedHistory.data,
+        syncStatus = syncedHistory.status,
+        searchQuery = searchQuery,
+        onSearchQueryChange = viewModel::onSearchQueryChange,
+        onRefresh = viewModel::refresh,
         onBackClick = onBackClick,
-        onItemClick = onItemClick
+        onItemClick = onItemClick,
     )
 }
 
 @Composable
 fun HistoryScreen(
+    items: List<HistoryWithAnalysis> = emptyList(),
+    syncStatus: SyncStatus = SyncStatus.Idle,
+    searchQuery: String = "",
+    onSearchQueryChange: (String) -> Unit = {},
+    onRefresh: () -> Unit = {},
     onBackClick: () -> Unit,
-    onItemClick: (String) -> Unit = {}
+    onItemClick: (String) -> Unit = {},
 ) {
-    var searchQuery by rememberSaveable { mutableStateOf("") }
     val isDark = LocalThemeState.current.isDark
 
     AmbientGlowBackground {
@@ -116,12 +96,13 @@ fun HistoryScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            // Back to home row
+            // Back to home & refresh row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     modifier = Modifier
@@ -143,6 +124,17 @@ fun HistoryScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+
+                IconButton(
+                    onClick = onRefresh,
+                    enabled = syncStatus !is SyncStatus.Syncing
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             // Title
@@ -160,7 +152,7 @@ fun HistoryScreen(
             // Search bar
             OutlinedTextField(
                 value = searchQuery,
-                onValueChange = { searchQuery = it },
+                onValueChange = onSearchQueryChange,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp),
@@ -188,19 +180,46 @@ fun HistoryScreen(
                 )
             )
 
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(DummyHistoryItems, key = { it.id }) { item ->
-                    HistoryAnalysisCard(
-                        item = item,
-                        isDark = isDark,
-                        onClick = { onItemClick(item.id) }
+            AnimatedVisibility(visible = syncStatus is SyncStatus.Syncing) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 8.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            }
+
+            if (items.isEmpty() && syncStatus !is SyncStatus.Syncing) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(Res.string.empty_history),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(items, key = { it.historyEntry.id }) { item ->
+                        HistoryAnalysisCard(
+                            item = item,
+                            isDark = isDark,
+                            onClick = { onItemClick(item.analysis.analysis.id) }
+                        )
+                    }
                 }
             }
 
@@ -211,10 +230,12 @@ fun HistoryScreen(
 
 @Composable
 private fun HistoryAnalysisCard(
-    item: DummyHistoryItem,
+    item: HistoryWithAnalysis,
     isDark: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
+    val analysis = item.analysis.analysis
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -234,25 +255,17 @@ private fun HistoryAnalysisCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary
-                    ) {
-                        Text(
-                            text = item.source,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
                     Text(
-                        text = item.date,
+                        text = analysis.sourceName,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }
 
@@ -270,7 +283,7 @@ private fun HistoryAnalysisCard(
             }
 
             Text(
-                text = item.title,
+                text = analysis.title,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.SemiBold
                 ),
@@ -285,7 +298,7 @@ private fun HistoryAnalysisCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = item.summarySnippet,
+                    text = analysis.oneLineSummary.ifBlank { analysis.what.headline },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,

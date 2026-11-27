@@ -40,6 +40,7 @@
     <string name="recent_analyses">Analyses récentes</string>
     <string name="search_history_placeholder">Rechercher des analyses…</string>
     <string name="questions_badge">6 Qs</string>
+    <string name="empty_history">Aucune analyse pour le moment. Collez un lien sur l'accueil pour commencer.</string>
 
     <!-- Auth Screens -->
     <string name="login_title">Bon retour</string>

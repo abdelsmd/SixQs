@@ -84,6 +84,10 @@ class AnalysisLocalDataSource(
         historyDao.markDeleted(historyId = historyId, updatedAt = now)
     }
 
+    suspend fun hardDeleteHistoryById(historyId: String) {
+        historyDao.hardDeleteById(historyId)
+    }
+
     suspend fun upsertHistoryEntries(entries: List<HistoryEntryEntity>) {
         historyDao.upsertHistoryEntries(entries)
     }

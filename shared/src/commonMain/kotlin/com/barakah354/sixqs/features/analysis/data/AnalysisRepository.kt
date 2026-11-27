@@ -2,6 +2,7 @@ package com.barakah354.sixqs.features.analysis.data
 
 import com.barakah354.sixqs.common.runSuspendCatching
 import com.barakah354.sixqs.features.analysis.data.ai.AnalysisPromptBuilder
+import com.barakah354.sixqs.features.analysis.data.entities.HistoryEntryEntity
 import com.barakah354.sixqs.features.analysis.data.enums.SyncStatus
 import com.barakah354.sixqs.features.analysis.data.relationships.AnalysisWithDetails
 import com.barakah354.sixqs.features.analysis.data.relationships.HistoryWithAnalysis
@@ -15,6 +16,8 @@ import com.barakah354.sixqs.features.analysis.data.utils.UrlNormalizer
 import com.barakah354.sixqs.features.analysis.data.utils.sha256Hex
 import com.barakah354.sixqs.features.app.exceptions.ValidationException
 import com.barakah354.sixqs.features.auth.data.sources.local.UserPrefDataSource
+import com.barakah354.sixqs.utils.SyncCallWrapper
+import com.barakah354.sixqs.utils.Synced
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -23,7 +26,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlin.time.Clock
+import com.barakah354.sixqs.utils.SyncStatus as WrapperSyncStatus
 
 class AnalysisRepository(
     private val scraperDataSource: ArticleScraperDataSource,
@@ -32,6 +38,7 @@ class AnalysisRepository(
     private val remoteDataSource: AnalysisRemoteDataSource,
     private val localDataSource: AnalysisLocalDataSource,
     private val userPrefDataSource: UserPrefDataSource,
+    private val syncCallWrapper: SyncCallWrapper,
 ) {
 
     private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -128,6 +135,49 @@ class AnalysisRepository(
     }
 
     // ----------------------------- History & Queries
+
+    fun observeSyncedHistory(force: Boolean = false): Flow<Synced<List<HistoryWithAnalysis>>> {
+        val accountId = userPrefDataSource.getUserId()
+            ?: return flowOf(Synced(emptyList(), WrapperSyncStatus.Idle))
+
+        return syncCallWrapper.flow(
+            syncKey = "history_$accountId",
+            ttl = SyncCallWrapper.TTL_SHORT,
+            force = force,
+            fetchRemote = { lastSync ->
+                syncPendingHistoryBestEffort(accountId)
+                remoteDataSource.fetchHistoryDelta(accountId = accountId, sinceTimestamp = lastSync)
+            },
+            saveLocal = { itemsMap ->
+                val rawList = itemsMap[ENTITY_HISTORY].orEmpty()
+                if (rawList.isEmpty()) return@flow
+
+                val entries = rawList.mapNotNull { element ->
+                    runCatching { Json.decodeFromJsonElement<HistoryEntryEntity>(element) }.getOrNull()
+                }
+                for (entry in entries) {
+                    if (localDataSource.getAnalysisById(entry.analysisId) == null) {
+                        val remoteAnalysis = remoteDataSource.getCachedAnalysis(entry.analysisId)
+                        if (remoteAnalysis != null) {
+                            localDataSource.saveAnalysis(remoteAnalysis, createdAt = entry.createdAt)
+                        }
+                    }
+                }
+                val validEntries = entries.filter { localDataSource.getAnalysisById(it.analysisId) != null }
+                if (validEntries.isNotEmpty()) {
+                    localDataSource.upsertHistoryEntries(validEntries)
+                }
+            },
+            deleteLocal = { deletedMap ->
+                deletedMap[ENTITY_HISTORY].orEmpty().forEach { historyId ->
+                    localDataSource.hardDeleteHistoryById(historyId)
+                }
+            },
+            getLocal = {
+                localDataSource.observeHistory(accountId)
+            },
+        )
+    }
 
     fun observeHistory(): Flow<List<HistoryWithAnalysis>> {
         val accountId = userPrefDataSource.getUserId() ?: return flowOf(emptyList())
@@ -245,6 +295,7 @@ class AnalysisRepository(
     private fun nowMillis(): Long = Clock.System.now().toEpochMilliseconds()
 
     private companion object {
+        const val ENTITY_HISTORY = "history"
         const val REMOTE_CACHE_TIMEOUT_MS = 4_000L
     }
 }

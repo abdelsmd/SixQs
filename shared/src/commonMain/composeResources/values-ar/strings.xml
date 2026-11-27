@@ -40,6 +40,7 @@
     <string name="recent_analyses">التحليلات الأخيرة</string>
     <string name="search_history_placeholder">ابحث في التحليلات…</string>
     <string name="questions_badge">٦ أسئلة</string>
+    <string name="empty_history">لا توجد تحليلات بعد. الصق رابط مقال في الصفحة الرئيسية للبدء.</string>
 
     <!-- Auth Screens -->
     <string name="login_title">مرحباً بعودتك</string>
