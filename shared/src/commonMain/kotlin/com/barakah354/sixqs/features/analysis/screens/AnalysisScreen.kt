@@ -58,6 +58,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import com.barakah354.sixqs.features.analysis.components.WherePlacesMapSection
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -758,11 +759,18 @@ private fun AnalysisQuestionCarouselCard(
                     }
                 }
 
-                // WHERE card places list (text-only, no map view)
+                // WHERE card places map (and fallback list only for places without coordinates)
                 if (card.places.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        card.places.forEach { place ->
-                            PlaceSubCard(place = place)
+                    WherePlacesMapSection(
+                        places = card.places,
+                        accentColor = card.accentColor
+                    )
+                    val unmappablePlaces = card.places.filter { it.lat == null || it.lng == null }
+                    if (unmappablePlaces.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            unmappablePlaces.forEach { place ->
+                                PlaceSubCard(place = place)
+                            }
                         }
                     }
                 }

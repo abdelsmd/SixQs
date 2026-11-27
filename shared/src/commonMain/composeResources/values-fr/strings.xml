@@ -113,4 +113,9 @@
     <string name="credit_title">Crédit</string>
     <string name="credits_remaining_format">%1$d restants</string>
     <string name="get_credit_button">Obtenir des crédits</string>
+
+    <!-- Map -->
+    <string name="expand_map">Agrandir la carte</string>
+    <string name="close_map">Fermer la carte</string>
+    <string name="open_in_maps">Ouvrir dans Maps</string>
 </resources>

@@ -113,4 +113,9 @@
     <string name="credit_title">الرصيد</string>
     <string name="credits_remaining_format">المتبقي %1$d</string>
     <string name="get_credit_button">الحصول على رصيد</string>
+
+    <!-- Map -->
+    <string name="expand_map">توسيع الخريطة</string>
+    <string name="close_map">إغلاق الخريطة</string>
+    <string name="open_in_maps">فتح في الخرائط</string>
 </resources>

@@ -101,6 +101,9 @@ kotlin {
             implementation(libs.ksafe)
             implementation(libs.room.runtime)
             implementation(libs.sqlite.bundled)
+
+            // Maps
+            implementation(libs.kmp.maps)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
