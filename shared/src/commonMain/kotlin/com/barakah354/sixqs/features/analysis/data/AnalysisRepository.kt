@@ -1,6 +1,7 @@
 package com.barakah354.sixqs.features.analysis.data
 
 import com.barakah354.sixqs.common.runSuspendCatching
+import com.barakah354.sixqs.data.preferences.AppPrefDataSource
 import com.barakah354.sixqs.features.analysis.data.ai.AnalysisPromptBuilder
 import com.barakah354.sixqs.features.analysis.data.entities.HistoryEntryEntity
 import com.barakah354.sixqs.features.analysis.data.enums.SyncStatus
@@ -40,6 +41,7 @@ class AnalysisRepository(
     private val remoteDataSource: AnalysisRemoteDataSource,
     private val localDataSource: AnalysisLocalDataSource,
     private val userPrefDataSource: UserPrefDataSource,
+    private val appPrefDataSource: AppPrefDataSource,
     private val syncCallWrapper: SyncCallWrapper,
     private val authRepository: AuthRepository,
 ) {
@@ -150,13 +152,20 @@ class AnalysisRepository(
         val accountId = userPrefDataSource.getUserId()
             ?: return flowOf(Synced(emptyList(), WrapperSyncStatus.Idle))
 
+        val syncKey = "history_$accountId"
         return syncCallWrapper.flow(
-            syncKey = "history_$accountId",
+            syncKey = syncKey,
             ttl = SyncCallWrapper.TTL_SHORT,
             force = force,
             fetchRemote = { lastSync ->
                 syncPendingHistoryBestEffort(accountId)
-                remoteDataSource.fetchHistoryDelta(accountId = accountId, sinceTimestamp = lastSync)
+                val effectiveLastSync = if (localDataSource.countHistoryForAccount(accountId) == 0) {
+                    appPrefDataSource.setLastSyncTimestamp(syncKey, -1L)
+                    0L
+                } else {
+                    lastSync
+                }
+                remoteDataSource.fetchHistoryDelta(accountId = accountId, sinceTimestamp = effectiveLastSync)
             },
             saveLocal = { itemsMap ->
                 val rawList = itemsMap[ENTITY_HISTORY].orEmpty()

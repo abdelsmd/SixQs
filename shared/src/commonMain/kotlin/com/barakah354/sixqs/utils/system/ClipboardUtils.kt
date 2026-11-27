@@ -14,6 +14,11 @@ import kotlinx.coroutines.launch
 expect fun String.toClipEntry(): ClipEntry
 
 /**
+ * Extracts plain text from a [ClipEntry], or returns null if unavailable.
+ */
+expect suspend fun ClipEntry.readPlainText(): String?
+
+/**
  * Copies the given [text] to the system clipboard using [Clipboard].
  */
 suspend fun Clipboard.copyText(text: String) {
@@ -21,14 +26,14 @@ suspend fun Clipboard.copyText(text: String) {
 }
 
 /**
+ * Reads plain text from the system clipboard using [Clipboard], or returns null if empty.
+ */
+suspend fun Clipboard.pasteText(): String? {
+    return getClipEntry()?.readPlainText()
+}
+
+/**
  * Returns a remembered helper function `(String) -> Unit` that copies text to the system clipboard.
- * Useful for event callbacks in Composable UI components.
- *
- * Example:
- * ```
- * val copyToClipboard = rememberCopyToClipboard()
- * AppButton(text = "Copy Link", onClick = { copyToClipboard(url) })
- * ```
  */
 @Composable
 fun rememberCopyToClipboard(): (String) -> Unit {
@@ -38,6 +43,23 @@ fun rememberCopyToClipboard(): (String) -> Unit {
         { text ->
             coroutineScope.launch {
                 clipboardManager.copyText(text)
+            }
+        }
+    }
+}
+
+/**
+ * Returns a remembered helper function `() -> Unit` that reads plain text from the system clipboard
+ * and invokes [onPaste] when non-empty text is found.
+ */
+@Composable
+fun rememberPasteFromClipboard(onPaste: (String) -> Unit): () -> Unit {
+    val clipboardManager = LocalClipboard.current
+    val coroutineScope = rememberCoroutineScope()
+    return remember(clipboardManager, coroutineScope, onPaste) {
+        {
+            coroutineScope.launch {
+                clipboardManager.pasteText()?.takeIf { it.isNotBlank() }?.let(onPaste)
             }
         }
     }

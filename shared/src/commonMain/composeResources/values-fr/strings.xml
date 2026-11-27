@@ -11,6 +11,7 @@
     <string name="clear_button">Effacer</string>
     <string name="history_button">Historique</string>
     <string name="toggle_theme">Changer de thème</string>
+    <string name="recently_summarized">Récemment résumé</string>
     <string name="ai_disclaimer">Les résumés sont générés par IA. Lisez toujours l'article original.</string>
     <string name="about_label">À propos</string>
 

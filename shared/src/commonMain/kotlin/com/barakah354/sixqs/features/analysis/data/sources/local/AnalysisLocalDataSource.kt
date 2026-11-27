@@ -46,6 +46,9 @@ class AnalysisLocalDataSource(
     fun searchHistory(accountId: String, query: String): Flow<List<HistoryWithAnalysis>> =
         historyDao.searchHistoryForAccount(accountId, query)
 
+    suspend fun countHistoryForAccount(accountId: String): Int =
+        historyDao.countForAccount(accountId)
+
     suspend fun linkHistory(
         accountId: String,
         analysisId: String,

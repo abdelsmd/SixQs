@@ -17,7 +17,7 @@ interface HistoryDao {
         """
         SELECT * FROM history_entries
         WHERE accountId = :accountId AND isDeleted = 0
-        ORDER BY createdAt DESC
+        ORDER BY lastViewedAt DESC, createdAt DESC
         """
     )
     fun observeHistoryForAccount(accountId: String): Flow<List<HistoryWithAnalysis>>
@@ -34,10 +34,13 @@ interface HistoryDao {
               OR a.sourceName LIKE '%' || :query || '%'
               OR a.oneLineSummary LIKE '%' || :query || '%'
           )
-        ORDER BY h.createdAt DESC
+        ORDER BY h.lastViewedAt DESC, h.createdAt DESC
         """
     )
     fun searchHistoryForAccount(accountId: String, query: String): Flow<List<HistoryWithAnalysis>>
+
+    @Query("SELECT COUNT(*) FROM history_entries WHERE accountId = :accountId")
+    suspend fun countForAccount(accountId: String): Int
 
     @Query("SELECT * FROM history_entries WHERE accountId = :accountId AND analysisId = :analysisId LIMIT 1")
     suspend fun getHistoryEntry(accountId: String, analysisId: String): HistoryEntryEntity?

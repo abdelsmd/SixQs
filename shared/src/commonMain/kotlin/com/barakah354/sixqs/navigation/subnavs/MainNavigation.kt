@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -27,8 +29,10 @@ import com.barakah354.sixqs.features.app.AppViewModel
 import com.barakah354.sixqs.features.app.screens.SettingsRoute
 import com.barakah354.sixqs.navigation.Route
 import com.barakah354.sixqs.utils.languages.LanguageManager.currentLanguage
+import com.barakah354.sixqs.utils.system.SharedUrlHolder
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
+import org.koin.compose.koinInject
 
 
 // ------------------------------------ SERIALIZATION
@@ -54,11 +58,21 @@ fun MainNavigation(
         configuration = SavedStateConfiguration { serializersModule = NavigationSerializersModule },
         Route.Main.Home
     )
+    val sharedUrlHolder: SharedUrlHolder = koinInject()
+    val pendingSharedUrl by sharedUrlHolder.pendingUrl.collectAsState()
 
     // -------------------------------------------------- Side Effects
     LaunchedEffect(Unit) {
         onNavigationActivated()
         appViewModel.navigateToAuth.collect { onLoggedOut() }
+    }
+
+    LaunchedEffect(pendingSharedUrl) {
+        if (!pendingSharedUrl.isNullOrBlank()) {
+            while (activeBackStack.size > 1) {
+                activeBackStack.removeLastOrNull()
+            }
+        }
     }
 
     // -------------------------------------------------- UI
@@ -84,6 +98,9 @@ fun MainNavigation(
                                 HomeRoute(
                                     goToHistory = { activeBackStack.add(Route.Main.History) },
                                     goToAnalysis = { url -> activeBackStack.add(Route.Main.Analysis(url = url)) },
+                                    goToLatestAnalysis = { analysisId ->
+                                        activeBackStack.add(Route.Main.Analysis(analysisId = analysisId))
+                                    },
                                     goToSettings = { activeBackStack.add(Route.Main.Settings) },
                                 )
                             }

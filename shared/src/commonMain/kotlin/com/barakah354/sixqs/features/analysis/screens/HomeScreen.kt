@@ -1,7 +1,10 @@
 package com.barakah354.sixqs.features.analysis.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +18,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.ContentPasteGo
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -30,6 +36,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
@@ -47,11 +56,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.barakah354.sixqs.features.analysis.data.relationships.AnalysisWithDetails
 import com.barakah354.sixqs.features.analysis.data.utils.UrlNormalizer
 import com.barakah354.sixqs.features.analysis.viewmodels.HomeViewModel
 import com.barakah354.sixqs.ui.components.snackbar.LocalSnackbarController
 import com.barakah354.sixqs.ui.theme.LocalThemeState
 import com.barakah354.sixqs.ui.theme.SixQsTheme
+import com.barakah354.sixqs.utils.system.rememberPasteFromClipboard
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import sixqs.shared.generated.resources.Res
@@ -61,18 +72,27 @@ import sixqs.shared.generated.resources.error_invalid_url
 import sixqs.shared.generated.resources.history_button
 import sixqs.shared.generated.resources.home_headline
 import sixqs.shared.generated.resources.paste_button
+import sixqs.shared.generated.resources.recently_summarized
 import sixqs.shared.generated.resources.settings_title
 import sixqs.shared.generated.resources.url_input_placeholder
 
 @Composable
 internal fun HomeRoute(
     goToAnalysis: (String) -> Unit,
+    goToLatestAnalysis: (String) -> Unit = {},
     goToHistory: () -> Unit,
     goToSettings: () -> Unit = {},
     viewModel: HomeViewModel = koinViewModel()
 ) {
+    val latestAnalysis by viewModel.latestAnalysis.collectAsState()
+    val pendingSharedUrl by viewModel.pendingSharedUrl.collectAsState()
+
     HomeScreen(
+        latestAnalysis = latestAnalysis,
+        pendingSharedUrl = pendingSharedUrl,
+        onSharedUrlConsumed = viewModel::consumeSharedUrl,
         goToAnalysis = goToAnalysis,
+        goToLatestAnalysis = goToLatestAnalysis,
         goToHistory = goToHistory,
         goToSettings = goToSettings,
     )
@@ -80,14 +100,28 @@ internal fun HomeRoute(
 
 @Composable
 fun HomeScreen(
+    latestAnalysis: AnalysisWithDetails? = null,
+    pendingSharedUrl: String? = null,
+    onSharedUrlConsumed: () -> Unit = {},
     goToAnalysis: (String) -> Unit,
+    goToLatestAnalysis: (String) -> Unit = {},
     goToHistory: () -> Unit,
     goToSettings: () -> Unit = {},
 ) {
     var urlInput by rememberSaveable { mutableStateOf("") }
+
+    LaunchedEffect(pendingSharedUrl) {
+        if (!pendingSharedUrl.isNullOrBlank()) {
+            urlInput = pendingSharedUrl
+            onSharedUrlConsumed()
+        }
+    }
     val themeState = LocalThemeState.current
     val snackbar = LocalSnackbarController.current
     val invalidUrlMessage = stringResource(Res.string.error_invalid_url)
+    val pasteFromClipboard = rememberPasteFromClipboard { pasted ->
+        urlInput = pasted.trim()
+    }
 
     fun submitUrl() {
         val trimmed = urlInput.trim()
@@ -218,9 +252,7 @@ fun HomeScreen(
 
                         // Paste button
                         IconButton(
-                            onClick = {
-                                urlInput = "https://www.bbc.com/news/articles/example"
-                            },
+                            onClick = pasteFromClipboard,
                             modifier = Modifier.size(38.dp)
                         ) {
                             Icon(
@@ -259,6 +291,91 @@ fun HomeScreen(
                             fontWeight = FontWeight.SemiBold
                         )
                     )
+                }
+
+                // Recently Summarized section (latest local analysis)
+                if (latestAnalysis != null) {
+                    val analysis = latestAnalysis.analysis
+                    var isRecentExpanded by rememberSaveable { mutableStateOf(true) }
+                    val chevronRotation by animateFloatAsState(
+                        targetValue = if (isRecentExpanded) 180f else 0f
+                    )
+                    Spacer(modifier = Modifier.height(32.dp))
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { isRecentExpanded = !isRecentExpanded }
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.recently_summarized),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .rotate(chevronRotation),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        AnimatedVisibility(visible = isRecentExpanded) {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .clickable { goToLatestAnalysis(analysis.id) },
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                shadowElevation = if (themeState.isDark) 0.dp else 2.dp
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Text(
+                                            text = analysis.sourceName,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = analysis.title,
+                                            style = MaterialTheme.typography.titleSmall.copy(
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.size(12.dp))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
 

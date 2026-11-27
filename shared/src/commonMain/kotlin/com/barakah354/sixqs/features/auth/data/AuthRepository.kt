@@ -34,7 +34,16 @@ class AuthRepository(
     fun getUserId(): String? = userPrefDataSource.getUserId()
 
     suspend fun isLoggedIn(): Boolean = sessionMutex.withLock {
-        !getUserId().isNullOrBlank() && authRemoteDataSource.getCurrentUser() != null
+        val remoteUser = authRemoteDataSource.getCurrentUser()
+        val userId = getUserId()
+        if (userId.isNullOrBlank() || remoteUser == null) {
+            return@withLock false
+        }
+        // Ensure local Room Account exists and stays in sync with Firestore (e.g. after DB migration)
+        runCatching {
+            persistAuthenticatedSession(remoteUser)
+        }
+        accountsLocalDataSource.getAccountById(userId) != null || true
     }
 
     fun observeCurrentAccount(): Flow<Account?> {

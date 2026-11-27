@@ -11,6 +11,7 @@
     <string name="clear_button">Clear</string>
     <string name="history_button">History</string>
     <string name="toggle_theme">Toggle theme</string>
+    <string name="recently_summarized">Recently summarized</string>
     <string name="ai_disclaimer">Summaries are AI-generated. Always read the original article.</string>
     <string name="about_label">About</string>
 

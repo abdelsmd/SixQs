@@ -85,6 +85,7 @@ import com.barakah354.sixqs.features.analysis.viewmodels.AnalysisViewModel
 import com.barakah354.sixqs.ui.theme.LocalQuestionCardPalette
 import com.barakah354.sixqs.ui.theme.LocalThemeState
 import com.barakah354.sixqs.ui.theme.SixQsTheme
+import com.barakah354.sixqs.utils.system.rememberShareText
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -387,7 +388,15 @@ private fun AnalysisLoadedContent(
     val isDark = LocalThemeState.current.isDark
     val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
+    val shareText = rememberShareText()
     val analysis = data.analysis
+
+    val whatLabel = stringResource(Res.string.question_what)
+    val whoLabel = stringResource(Res.string.question_who)
+    val whenLabel = stringResource(Res.string.question_when)
+    val whereLabel = stringResource(Res.string.question_where)
+    val whyLabel = stringResource(Res.string.question_why)
+    val howLabel = stringResource(Res.string.question_how)
 
     val cards = remember(data, palette) {
         val whenMetaParts = listOfNotNull(
@@ -491,7 +500,19 @@ private fun AnalysisLoadedContent(
             }
 
             Surface(
-                onClick = { /* Share action to be wired */ },
+                onClick = {
+                    val shareBody = buildString {
+                        appendLine(analysis.canonicalUrl)
+                        appendLine()
+                        appendLine("• $whatLabel: ${analysis.what.headline.ifBlank { analysis.what.details }}")
+                        appendLine("• $whoLabel: ${analysis.who.headline.ifBlank { analysis.who.details }}")
+                        appendLine("• $whenLabel: ${analysis.whenQuestion.base.headline.ifBlank { analysis.whenQuestion.base.details }}")
+                        appendLine("• $whereLabel: ${analysis.where.headline.ifBlank { analysis.where.details }}")
+                        appendLine("• $whyLabel: ${analysis.why.headline.ifBlank { analysis.why.details }}")
+                        append("• $howLabel: ${analysis.how.headline.ifBlank { analysis.how.details }}")
+                    }
+                    shareText(shareBody)
+                },
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)

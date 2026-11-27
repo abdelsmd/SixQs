@@ -220,8 +220,17 @@ class AuthRemoteDataSourceImpl(
             val credential = EmailAuthProvider.getCredential(email, currentPassword)
             user.reauthenticate(credential).awaitResult()
         }
-        // Delete user profile document in Firestore first while auth token is still valid
-        usersCollection.document(user.uid).delete().awaitResult()
+
+        // Delete user history subcollection in Firestore before deleting parent document & auth user
+        val userDoc = usersCollection.document(user.uid)
+        val historySnapshot = userDoc.collection(HISTORY_SUBCOLLECTION).get().awaitResult()
+        historySnapshot.documents.chunked(FIRESTORE_BATCH_LIMIT).forEach { chunk ->
+            val batch = firestore.batch()
+            chunk.forEach { doc -> batch.delete(doc.reference) }
+            batch.commit().awaitResult()
+        }
+
+        userDoc.delete().awaitResult()
         user.delete().awaitResult()
     }
 
@@ -249,6 +258,8 @@ class AuthRemoteDataSourceImpl(
 
     private companion object {
         const val USERS_COLLECTION = "users"
+        const val HISTORY_SUBCOLLECTION = "history"
+        const val FIRESTORE_BATCH_LIMIT = 450
         const val FIELD_ID = "id"
         const val FIELD_EMAIL = "email"
         const val FIELD_DISPLAY_NAME = "displayName"
