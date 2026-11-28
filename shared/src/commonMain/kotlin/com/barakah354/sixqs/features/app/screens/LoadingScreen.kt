@@ -20,7 +20,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.barakah354.sixqs.features.analysis.screens.AmbientGlowBackground
@@ -85,12 +87,20 @@ fun LoadingScreen(
         )
     }
     var currentFrameIndex by remember { mutableIntStateOf(0) }
+    val hapticFeedback = LocalHapticFeedback.current
 
     LaunchedEffect(Unit) {
+        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         for (index in 1 until frames.size) {
             val frameDelay = if (index >= 6) FAST_SCENE_FRAME_DURATION_MS else SCENE_FRAME_DURATION_MS
             delay(frameDelay.milliseconds)
             currentFrameIndex = index
+            val feedbackType = if (index == frames.lastIndex) {
+                HapticFeedbackType.LongPress
+            } else {
+                HapticFeedbackType.TextHandleMove
+            }
+            hapticFeedback.performHapticFeedback(feedbackType)
         }
         delay(LOGO_FINAL_HOLD_MS.milliseconds)
         onAnimationFinished()

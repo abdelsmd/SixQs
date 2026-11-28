@@ -46,7 +46,7 @@ class AuthRepository(
         runCatching {
             persistAuthenticatedSession(remoteUser)
         }
-        accountsLocalDataSource.getAccountById(userId) != null || true
+        true
     }
 
     fun observeCurrentAccount(): Flow<Account?> {
@@ -77,10 +77,6 @@ class AuthRepository(
 
     suspend fun isEmailVerified(): Result<Boolean> = runSuspendCatching {
         authRemoteDataSource.isEmailVerified()
-    }
-
-    suspend fun getIdToken(forceRefresh: Boolean = false): Result<String?> = runSuspendCatching {
-        authRemoteDataSource.getIdToken(forceRefresh)
     }
 
     // ----------------------------- Email Authentication
@@ -149,13 +145,6 @@ class AuthRepository(
         }
     }
 
-    suspend fun reloadUser(): Result<Account?> = runSuspendCatching {
-        sessionMutex.withLock {
-            val remoteUser = authRemoteDataSource.reloadCurrentUser() ?: return@withLock null
-            persistAuthenticatedSession(remoteUser)
-        }
-    }
-
     // ----------------------------- Profile & Preferences
 
     suspend fun updateDisplayName(displayName: String): Result<Unit> = runSuspendCatching {
@@ -170,21 +159,6 @@ class AuthRepository(
             displayName = cleanName,
             updatedAt = nowMillis(),
         )
-    }
-
-    suspend fun updateLanguage(language: String): Result<Unit> = runSuspendCatching {
-        userPrefDataSource.setPreferredLanguage(language)
-        val userId = getUserId()
-        if (userId != null) {
-            accountsLocalDataSource.updateLanguage(
-                accountId = userId,
-                language = language,
-                updatedAt = nowMillis(),
-            )
-            if (authRemoteDataSource.getCurrentUser() != null) {
-                authRemoteDataSource.updateLanguage(language)
-            }
-        }
     }
 
     suspend fun updateThemePreference(themePreference: ThemePreference): Result<Unit> = runSuspendCatching {

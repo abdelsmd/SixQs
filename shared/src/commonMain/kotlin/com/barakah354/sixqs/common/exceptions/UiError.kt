@@ -33,7 +33,6 @@ sealed class UiError {
 
     // Firestore & Operations
     data object PermissionDenied : UiError()
-    data object Forbidden : UiError()
     data object NotFound : UiError()
     data object AlreadyExists : UiError()
     data object BadRequest : UiError()
@@ -83,28 +82,6 @@ fun Throwable.toUiError(): UiError = when (this) {
         isNoInternetException() -> UiError.NetworkUnavailable
         isServerUnreachableException() -> UiError.ServerUnreachable
         else -> findFirebaseUiError() ?: UiError.Unknown(this.message)
-    }
-}
-
-/**
- * Checks whether the error represents a server-side or service outage.
- */
-fun Throwable.isServerError(): Boolean = when (toUiError()) {
-    is UiError.ServerUnreachable,
-    is UiError.ServiceUnavailable,
-    -> true
-    else -> {
-        var cause: Throwable? = this
-        while (cause != null) {
-            val msg = cause.message.orEmpty()
-            if (msg.contains("INTERNAL", ignoreCase = true) ||
-                msg.contains("DATA_LOSS", ignoreCase = true)
-            ) {
-                return true
-            }
-            cause = cause.cause
-        }
-        false
     }
 }
 

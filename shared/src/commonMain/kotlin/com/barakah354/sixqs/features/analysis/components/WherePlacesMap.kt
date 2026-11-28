@@ -83,7 +83,7 @@ private const val PACIFIC_OCEAN_ZOOM = 2f
 private val PACIFIC_OCEAN_LAT_LNG = LatLng(0.0, -160.0)
 
 /**
- * Inline Google Map card for the WHERE question with an expand-to-fullscreen button,
+ * Inline Google Maps card for the WHERE question with an expand-to-fullscreen button,
  * custom UI pins, and a theme-matched place navigator card below the map (or at the
  * bottom of the screen when expanded). Places without coordinates remain navigable
  * and display an error banner on the map when selected.

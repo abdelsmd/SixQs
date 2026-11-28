@@ -178,17 +178,47 @@ object SocialBrandIcons {
             viewportHeight = 512f,
         ).path(fill = SolidColor(Color.Black)) {
             moveTo(448f, 209.9f)
-            arcToRelative(210.1f, 210.1f, 0f, false, true, -122.8f, -39.3f)
+            arcToRelative(210.1f, 210.1f, 0f,
+                isMoreThanHalf = false,
+                isPositiveArc = true,
+                dx1 = -122.8f,
+                dy1 = -39.3f
+            )
             verticalLineTo(349.4f)
-            arcTo(162.6f, 162.6f, 0f, true, true, 185f, 188.3f)
+            arcTo(162.6f, 162.6f, 0f,
+                isMoreThanHalf = true,
+                isPositiveArc = true,
+                x1 = 185f,
+                y1 = 188.3f
+            )
             verticalLineTo(278.2f)
-            arcToRelative(74.6f, 74.6f, 0f, true, false, 52.2f, 71.2f)
+            arcToRelative(74.6f, 74.6f, 0f,
+                isMoreThanHalf = true,
+                isPositiveArc = false,
+                dx1 = 52.2f,
+                dy1 = 71.2f
+            )
             verticalLineTo(0f)
             horizontalLineToRelative(88f)
-            arcToRelative(121.2f, 121.2f, 0f, false, false, 1.9f, 22.2f)
+            arcToRelative(121.2f, 121.2f, 0f,
+                isMoreThanHalf = false,
+                isPositiveArc = false,
+                dx1 = 1.9f,
+                dy1 = 22.2f
+            )
             horizontalLineToRelative(0f)
-            arcTo(122.2f, 122.2f, 0f, false, false, 381f, 102.4f)
-            arcToRelative(121.4f, 121.4f, 0f, false, false, 67f, 20.1f)
+            arcTo(122.2f, 122.2f, 0f,
+                isMoreThanHalf = false,
+                isPositiveArc = false,
+                x1 = 381f,
+                y1 = 102.4f
+            )
+            arcToRelative(121.4f, 121.4f, 0f,
+                isMoreThanHalf = false,
+                isPositiveArc = false,
+                dx1 = 67f,
+                dy1 = 20.1f
+            )
             close()
         }.build()
     }

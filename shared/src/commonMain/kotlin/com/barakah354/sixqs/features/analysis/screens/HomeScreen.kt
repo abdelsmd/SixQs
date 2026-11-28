@@ -29,9 +29,12 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.ContentPasteGo
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.MarkEmailUnread
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,11 +54,17 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,6 +81,8 @@ import org.koin.compose.viewmodel.koinViewModel
 import sixqs.shared.generated.resources.Res
 import sixqs.shared.generated.resources.analyze_button
 import sixqs.shared.generated.resources.app_name
+import sixqs.shared.generated.resources.email_not_verified_error
+import sixqs.shared.generated.resources.error_generic
 import sixqs.shared.generated.resources.error_invalid_url
 import sixqs.shared.generated.resources.error_website_not_accepted
 import sixqs.shared.generated.resources.history_button
@@ -79,8 +90,11 @@ import sixqs.shared.generated.resources.home_headline
 import sixqs.shared.generated.resources.logo
 import sixqs.shared.generated.resources.paste_button
 import sixqs.shared.generated.resources.recently_summarized
+import sixqs.shared.generated.resources.send_verification_email_button
 import sixqs.shared.generated.resources.settings_title
 import sixqs.shared.generated.resources.url_input_placeholder
+import sixqs.shared.generated.resources.verification_email_sent
+import androidx.lifecycle.compose.LifecycleResumeEffect
 
 @Composable
 internal fun HomeRoute(
@@ -92,10 +106,33 @@ internal fun HomeRoute(
 ) {
     val latestAnalysis by viewModel.latestAnalysis.collectAsState()
     val pendingSharedUrl by viewModel.pendingSharedUrl.collectAsState()
+    val isEmailVerified by viewModel.isEmailVerified.collectAsState()
+    val isSendingVerification by viewModel.isSendingVerification.collectAsState()
+    val snackbar = LocalSnackbarController.current
+    val verificationSentMsg = stringResource(Res.string.verification_email_sent)
+    val genericErrorMsg = stringResource(Res.string.error_generic)
+
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshEmailVerification()
+        onPauseOrDispose {}
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.verificationEvents.collect { sent ->
+            snackbar.show(
+                success = sent,
+                message = if (sent) verificationSentMsg else genericErrorMsg
+            )
+        }
+    }
 
     HomeScreen(
         latestAnalysis = latestAnalysis,
         pendingSharedUrl = pendingSharedUrl,
+        isEmailVerified = isEmailVerified,
+        isSendingVerification = isSendingVerification,
+        onSendVerificationEmail = viewModel::sendVerificationEmail,
+        onRefreshVerification = viewModel::refreshEmailVerification,
         onSharedUrlConsumed = viewModel::consumeSharedUrl,
         isAcceptedNewsUrl = viewModel::isAcceptedNewsUrl,
         goToAnalysis = goToAnalysis,
@@ -109,6 +146,10 @@ internal fun HomeRoute(
 fun HomeScreen(
     latestAnalysis: AnalysisWithDetails? = null,
     pendingSharedUrl: String? = null,
+    isEmailVerified: Boolean = true,
+    isSendingVerification: Boolean = false,
+    onSendVerificationEmail: () -> Unit = {},
+    onRefreshVerification: () -> Unit = {},
     onSharedUrlConsumed: () -> Unit = {},
     isAcceptedNewsUrl: (String) -> Boolean = { true },
     goToAnalysis: (String) -> Unit,
@@ -187,6 +228,85 @@ fun HomeScreen(
                 }
             }
 
+            // Email verification error banner right below the Top Bar
+            if (!isEmailVerified) {
+                val errorText = stringResource(Res.string.email_not_verified_error)
+                val sendLinkText = stringResource(Res.string.send_verification_email_button)
+                val linkColor = MaterialTheme.colorScheme.error
+                val annotatedMessage = buildAnnotatedString {
+                    append(errorText)
+                    append(" ")
+                    withLink(
+                        LinkAnnotation.Clickable(
+                            tag = "send_verification",
+                            styles = TextLinkStyles(
+                                style = SpanStyle(
+                                    color = linkColor,
+                                    fontWeight = FontWeight.Bold,
+                                    textDecoration = TextDecoration.Underline,
+                                )
+                            ),
+                            linkInteractionListener = {
+                                if (!isSendingVerification) {
+                                    onSendVerificationEmail()
+                                }
+                            }
+                        )
+                    ) {
+                        append(sendLinkText)
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MarkEmailUnread,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = annotatedMessage,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (isSendingVerification) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        } else {
+                            IconButton(
+                                onClick = onRefreshVerification,
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Refresh,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // Centered Hero + URL Bar + Analyze Button
             Column(
                 modifier = Modifier
@@ -214,9 +334,13 @@ fun HomeScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
+                    color = if (isEmailVerified) {
+                        MaterialTheme.colorScheme.surface
+                    } else {
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
+                    },
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    shadowElevation = if (themeState.isDark) 0.dp else 4.dp
+                    shadowElevation = if (themeState.isDark || !isEmailVerified) 0.dp else 4.dp
                 ) {
                     Row(
                         modifier = Modifier
@@ -245,9 +369,14 @@ fun HomeScreen(
                             BasicTextField(
                                 value = urlInput,
                                 onValueChange = { urlInput = it },
+                                enabled = isEmailVerified,
                                 singleLine = true,
                                 textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = if (isEmailVerified) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
                                 ),
                                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                 keyboardOptions = KeyboardOptions(
@@ -255,7 +384,7 @@ fun HomeScreen(
                                     imeAction = ImeAction.Go
                                 ),
                                 keyboardActions = KeyboardActions(
-                                    onGo = { submitUrl() }
+                                    onGo = { if (isEmailVerified) submitUrl() }
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -264,6 +393,7 @@ fun HomeScreen(
                         // Paste button
                         IconButton(
                             onClick = pasteFromClipboard,
+                            enabled = isEmailVerified,
                             modifier = Modifier.size(38.dp)
                         ) {
                             Icon(
@@ -281,10 +411,11 @@ fun HomeScreen(
                 // Centered Amber Analyze Button
                 Button(
                     onClick = { submitUrl() },
+                    enabled = isEmailVerified,
                     modifier = Modifier
                         .height(48.dp)
                         .shadow(
-                            elevation = 12.dp,
+                            elevation = if (isEmailVerified) 12.dp else 0.dp,
                             shape = CircleShape,
                             ambientColor = MaterialTheme.colorScheme.primary,
                             spotColor = MaterialTheme.colorScheme.primary

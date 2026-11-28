@@ -86,6 +86,7 @@ object UrlNormalizer {
 
         val cleanedQuery = rawQuery?.let { query ->
             query.split('&')
+                .asSequence()
                 .filter { it.isNotEmpty() }
                 .map { pair ->
                     val eqIdx = pair.indexOf('=')
@@ -117,8 +118,7 @@ object UrlNormalizer {
     fun isAcceptedNewsDomain(url: String, acceptedDomains: Set<String>): Boolean {
         val normalized = normalize(url) ?: return false
         val host = extractHost(normalized).removePrefix("www.")
-        if (host.isEmpty()) return false
-        return acceptedDomains.any { domain ->
+        return host.isNotEmpty() && acceptedDomains.any { domain ->
             host == domain || host.endsWith(".$domain")
         }
     }

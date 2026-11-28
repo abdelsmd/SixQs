@@ -1,8 +1,10 @@
 package com.barakah354.sixqs.features.app.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
@@ -24,10 +27,13 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Toll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -51,12 +57,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.barakah354.sixqs.common.exceptions.UiError
 import com.barakah354.sixqs.domain.UiEvent
 import com.barakah354.sixqs.features.analysis.screens.AiDisclaimerFooter
@@ -71,29 +80,42 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import sixqs.shared.generated.resources.Res
 import sixqs.shared.generated.resources.cancel_button
+import sixqs.shared.generated.resources.change_password_button
+import sixqs.shared.generated.resources.change_password_dialog_title
 import sixqs.shared.generated.resources.coming_soon
 import sixqs.shared.generated.resources.confirm_delete_button
+import sixqs.shared.generated.resources.confirm_new_password_hint
 import sixqs.shared.generated.resources.credit_title
 import sixqs.shared.generated.resources.credits_remaining_format
+import sixqs.shared.generated.resources.current_password_hint
 import sixqs.shared.generated.resources.delete_account_button
 import sixqs.shared.generated.resources.delete_account_dialog_message
 import sixqs.shared.generated.resources.delete_account_dialog_title
 import sixqs.shared.generated.resources.delete_account_password_hint
+import sixqs.shared.generated.resources.display_name_placeholder
 import sixqs.shared.generated.resources.error_generic
+import sixqs.shared.generated.resources.error_incorrect_current_password
 import sixqs.shared.generated.resources.error_network
+import sixqs.shared.generated.resources.error_passwords_do_not_match
+import sixqs.shared.generated.resources.error_rate_limit
 import sixqs.shared.generated.resources.error_recent_login_required
+import sixqs.shared.generated.resources.error_weak_password
 import sixqs.shared.generated.resources.get_credit_button
 import sixqs.shared.generated.resources.logout_button
+import sixqs.shared.generated.resources.new_password_hint
 import sixqs.shared.generated.resources.on_device_ai_label
 import sixqs.shared.generated.resources.on_device_ai_subtitle
 import sixqs.shared.generated.resources.on_device_ai_unavailable
+import sixqs.shared.generated.resources.password_updated
 import sixqs.shared.generated.resources.privacy_policy
+import sixqs.shared.generated.resources.save_button
 import sixqs.shared.generated.resources.settings_account
 import sixqs.shared.generated.resources.settings_legal
 import sixqs.shared.generated.resources.settings_preferences
 import sixqs.shared.generated.resources.settings_title
 import sixqs.shared.generated.resources.terms_of_use
 import sixqs.shared.generated.resources.theme_label
+import sixqs.shared.generated.resources.update_password_button
 
 @Composable
 internal fun SettingsRoute(
@@ -103,9 +125,13 @@ internal fun SettingsRoute(
     val uiState by viewModel.uiState.collectAsState()
     val snackbar = LocalSnackbarController.current
     var pendingError by remember { mutableStateOf<UiError?>(null) }
+    val passwordUpdatedMsg = stringResource(Res.string.password_updated)
 
     pendingError?.let { error ->
         val message = when (error) {
+            UiError.InvalidCredentials -> stringResource(Res.string.error_incorrect_current_password)
+            is UiError.WeakPassword -> stringResource(Res.string.error_weak_password)
+            UiError.RateLimitExceeded -> stringResource(Res.string.error_rate_limit)
             UiError.RecentLoginRequired -> stringResource(Res.string.error_recent_login_required)
             UiError.NetworkUnavailable,
             UiError.ServerUnreachable -> stringResource(Res.string.error_network)
@@ -125,9 +151,17 @@ internal fun SettingsRoute(
         }
     }
 
+    LaunchedEffect(viewModel) {
+        viewModel.passwordUpdatedEvents.collect {
+            snackbar.show(success = true, message = passwordUpdatedMsg)
+        }
+    }
+
     SettingsScreen(
         uiState = uiState,
         onBackClick = onBackClick,
+        onSaveDisplayName = viewModel::updateDisplayName,
+        onUpdatePassword = viewModel::updatePassword,
         onThemeToggled = viewModel::updateThemePreference,
         onOnDeviceAiToggled = viewModel::updateOnDeviceAiEnabled,
         onLogoutClick = viewModel::logout,
@@ -139,6 +173,8 @@ internal fun SettingsRoute(
 fun SettingsScreen(
     uiState: SettingsUiState = SettingsUiState(),
     onBackClick: () -> Unit = {},
+    onSaveDisplayName: (String) -> Unit = {},
+    onUpdatePassword: (String, String) -> Unit = { _, _ -> },
     onThemeToggled: (Boolean) -> Unit = {},
     onOnDeviceAiToggled: (Boolean) -> Unit = {},
     onLogoutClick: () -> Unit = {},
@@ -149,6 +185,109 @@ fun SettingsScreen(
 
     var showDeleteDialog by remember { mutableStateOf(false) }
     var deletePassword by rememberSaveable { mutableStateOf("") }
+
+    var showChangePasswordDialog by remember { mutableStateOf(false) }
+    var currentPassword by rememberSaveable { mutableStateOf("") }
+    var newPassword by rememberSaveable { mutableStateOf("") }
+    var confirmNewPassword by rememberSaveable { mutableStateOf("") }
+
+    if (showChangePasswordDialog) {
+        val isLengthInvalid = newPassword.isNotEmpty() && newPassword.length < 6
+        val isMismatch = confirmNewPassword.isNotEmpty() && newPassword != confirmNewPassword
+        val canSubmit = currentPassword.isNotBlank() &&
+            newPassword.length >= 6 &&
+            newPassword == confirmNewPassword
+
+        AlertDialog(
+            modifier = Modifier.padding(horizontal = 24.dp),
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+            onDismissRequest = { showChangePasswordDialog = false },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(
+                    text = stringResource(Res.string.change_password_dialog_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = currentPassword,
+                        onValueChange = { currentPassword = it },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        label = { Text(stringResource(Res.string.current_password_hint)) },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = newPassword,
+                        onValueChange = { newPassword = it },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = isLengthInvalid,
+                        label = { Text(stringResource(Res.string.new_password_hint)) },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = confirmNewPassword,
+                        onValueChange = { confirmNewPassword = it },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = isMismatch,
+                        label = { Text(stringResource(Res.string.confirm_new_password_hint)) },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (isLengthInvalid) {
+                        Text(
+                            text = stringResource(Res.string.error_weak_password),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    } else if (isMismatch) {
+                        Text(
+                            text = stringResource(Res.string.error_passwords_do_not_match),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = canSubmit,
+                    onClick = {
+                        val curr = currentPassword
+                        val next = newPassword
+                        currentPassword = ""
+                        newPassword = ""
+                        confirmNewPassword = ""
+                        showChangePasswordDialog = false
+                        onUpdatePassword(curr, next)
+                    }
+                ) {
+                    Text(
+                        text = stringResource(Res.string.update_password_button),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        currentPassword = ""
+                        newPassword = ""
+                        confirmNewPassword = ""
+                        showChangePasswordDialog = false
+                    }
+                ) {
+                    Text(stringResource(Res.string.cancel_button))
+                }
+            }
+        )
+    }
 
     if (showDeleteDialog) {
         AlertDialog(
@@ -230,6 +369,95 @@ fun SettingsScreen(
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
+                // Profile Avatar + Borderless Centered Display Name at top
+                var editedName by rememberSaveable(uiState.displayName) { mutableStateOf(uiState.displayName) }
+                val hasNameChanged = editedName.trim().isNotEmpty() &&
+                    editedName.trim() != uiState.displayName.trim()
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier.size(72.dp),
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Person,
+                                contentDescription = null,
+                                modifier = Modifier.size(38.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    BasicTextField(
+                        value = editedName,
+                        onValueChange = { editedName = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onBackground
+                        ),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.fillMaxWidth(),
+                        decorationBox = { innerTextField ->
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (editedName.isEmpty()) {
+                                    Text(
+                                        text = stringResource(Res.string.display_name_placeholder),
+                                        style = MaterialTheme.typography.headlineSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        }
+                    )
+
+                    AnimatedVisibility(
+                        visible = hasNameChanged,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    ) {
+                        Button(
+                            onClick = { onSaveDisplayName(editedName) },
+                            enabled = !uiState.isUpdatingDisplayName,
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        ) {
+                            if (uiState.isUpdatingDisplayName) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(Res.string.save_button),
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+
                 // Section 0: Credit
                 SettingsSection(
                     title = stringResource(Res.string.credit_title),
@@ -422,11 +650,21 @@ fun SettingsScreen(
                     )
                 }
 
-                // Section 3: Account (Log out + Delete account)
+                // Section 3: Account (Change password + Log out + Delete account)
                 SettingsSection(
                     title = stringResource(Res.string.settings_account),
                     isDark = themeState.isDark
                 ) {
+                    SettingsActionRow(
+                        icon = Icons.Rounded.Lock,
+                        label = stringResource(Res.string.change_password_button),
+                        isLoading = uiState.isUpdatingPassword,
+                        enabled = !uiState.isLoggingOut && !uiState.isDeletingAccount && !uiState.isUpdatingPassword,
+                        onClick = { showChangePasswordDialog = true }
+                    )
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+
                     SettingsActionRow(
                         icon = Icons.AutoMirrored.Rounded.Logout,
                         label = stringResource(Res.string.logout_button),

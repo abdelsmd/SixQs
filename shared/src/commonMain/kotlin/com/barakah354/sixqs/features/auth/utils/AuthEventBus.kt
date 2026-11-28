@@ -16,15 +16,8 @@ class AuthEventBus {
     private val _sessionEndEvents = Channel<SessionEndReason>(Channel.CONFLATED)
     val sessionEndEvents: Flow<SessionEndReason> = _sessionEndEvents.receiveAsFlow()
 
-    private val _sessionClaimsUpdatedEvents = Channel<Unit>(Channel.CONFLATED)
-    val sessionClaimsUpdatedEvents: Flow<Unit> = _sessionClaimsUpdatedEvents.receiveAsFlow()
-
     // Call
     fun notifySessionEnd(reason: SessionEndReason) {
         _sessionEndEvents.trySend(reason)
-    }
-
-    fun notifySessionClaimsUpdated() {
-        _sessionClaimsUpdatedEvents.trySend(Unit)
     }
 }

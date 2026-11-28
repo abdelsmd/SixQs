@@ -109,7 +109,7 @@ fun ForgotPasswordScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-            // Back to login
+            // Back to log-in
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

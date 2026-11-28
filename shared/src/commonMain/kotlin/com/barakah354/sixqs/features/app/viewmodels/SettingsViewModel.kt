@@ -20,11 +20,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class SettingsUiState(
+    val displayName: String = "",
+    val isUpdatingDisplayName: Boolean = false,
     val credits: Int = RemoteConfigDefaults.INITIAL_FREE_CREDITS,
     val privacyPolicyUrl: String = RemoteConfigDefaults.PRIVACY_POLICY_URL,
     val termsOfUseUrl: String = RemoteConfigDefaults.TERMS_OF_USE_URL,
     val isOnDeviceAiAvailable: Boolean = false,
     val isOnDeviceAiEnabled: Boolean = false,
+    val isUpdatingPassword: Boolean = false,
     val isLoggingOut: Boolean = false,
     val isDeletingAccount: Boolean = false,
 )
@@ -48,6 +51,9 @@ class SettingsViewModel(
     private val _events = Channel<UiEvent<Unit>>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
 
+    private val _passwordUpdatedEvents = Channel<Unit>(Channel.BUFFERED)
+    val passwordUpdatedEvents = _passwordUpdatedEvents.receiveAsFlow()
+
     init {
         viewModelScope.launch {
             val available = runCatching { analysisAiDataSource.isOnDeviceAvailable() }.getOrDefault(false)
@@ -62,9 +68,35 @@ class SettingsViewModel(
         viewModelScope.launch {
             authRepository.observeCurrentAccount().collect { account ->
                 if (account != null) {
-                    _uiState.update { it.copy(credits = account.credits) }
+                    _uiState.update {
+                        it.copy(
+                            displayName = account.displayName.orEmpty(),
+                            credits = account.credits,
+                        )
+                    }
                 }
             }
+        }
+    }
+
+    fun updateDisplayName(newName: String) {
+        val trimmed = newName.trim()
+        if (trimmed.isEmpty() || _uiState.value.isUpdatingDisplayName) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUpdatingDisplayName = true) }
+            authRepository.updateDisplayName(trimmed)
+                .onSuccess {
+                    _uiState.update {
+                        it.copy(
+                            displayName = trimmed,
+                            isUpdatingDisplayName = false,
+                        )
+                    }
+                }
+                .onFailure { throwable ->
+                    _uiState.update { it.copy(isUpdatingDisplayName = false) }
+                    _events.send(UiEvent.Error(throwable.toUiError()))
+                }
         }
     }
 
@@ -78,6 +110,26 @@ class SettingsViewModel(
         viewModelScope.launch {
             val pref = if (isDark) ThemePreference.DARK else ThemePreference.LIGHT
             authRepository.updateThemePreference(pref)
+        }
+    }
+
+    fun updatePassword(currentPassword: String, newPassword: String) {
+        if (_uiState.value.isUpdatingPassword) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isUpdatingPassword = true) }
+            authRepository.updatePassword(
+                currentPassword = currentPassword,
+                newPassword = newPassword,
+                endSessionOnSuccess = false,
+            )
+                .onSuccess {
+                    _uiState.update { it.copy(isUpdatingPassword = false) }
+                    _passwordUpdatedEvents.send(Unit)
+                }
+                .onFailure { throwable ->
+                    _uiState.update { it.copy(isUpdatingPassword = false) }
+                    _events.send(UiEvent.Error(throwable.toUiError()))
+                }
         }
     }
 

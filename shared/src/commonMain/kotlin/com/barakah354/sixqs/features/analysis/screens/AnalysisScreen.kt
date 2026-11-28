@@ -47,7 +47,6 @@ import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.CalendarToday
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Schedule
@@ -1269,53 +1268,6 @@ private fun formatWhenMeta(whenData: WhenQuestionData): WhenMetaUi? {
         timeText = timeText,
         timezoneText = timezoneText,
     )
-}
-
-@Composable
-private fun PlaceSubCard(place: PlaceEntity) {
-    val uriHandler = LocalUriHandler.current
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.LocationOn,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.primary
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = place.name,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            if (place.contextHint.isNotBlank()) {
-                Text(
-                    text = place.contextHint,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        place.wikipediaUrl?.takeIf { it.isNotBlank() }?.let { wikiUrl ->
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(16.dp)
-                    .clickable { runCatching { uriHandler.openUri(wikiUrl) } },
-                tint = MaterialTheme.colorScheme.primary
-            )
-        }
-    }
 }
 
 @Preview

@@ -127,4 +127,24 @@
     <string name="close_map">Close map</string>
     <string name="open_in_maps">Open in Maps</string>
     <string name="error_place_no_coordinates">No coordinates available for this place</string>
+
+    <!-- Verification, Profile & History -->
+    <string name="email_not_verified_error">Verify your email address to analyze articles.</string>
+    <string name="send_verification_email_button">Send verification email</string>
+    <string name="verification_email_sent">Verification email sent. Check your inbox.</string>
+    <string name="save_button">Save</string>
+    <string name="display_name_updated">Display name updated.</string>
+    <string name="delete_history_dialog_title">Remove from history?</string>
+    <string name="delete_history_dialog_message">This removes the article from your history list.</string>
+    <string name="remove_button">Remove</string>
+
+    <!-- Change Password -->
+    <string name="change_password_button">Change password</string>
+    <string name="change_password_dialog_title">Change password</string>
+    <string name="current_password_hint">Current password</string>
+    <string name="new_password_hint">New password</string>
+    <string name="confirm_new_password_hint">Confirm new password</string>
+    <string name="update_password_button">Update</string>
+    <string name="password_updated">Password updated successfully.</string>
+    <string name="error_incorrect_current_password">Current password is incorrect.</string>
 </resources>

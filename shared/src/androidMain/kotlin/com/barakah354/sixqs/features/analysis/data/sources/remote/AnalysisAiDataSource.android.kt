@@ -82,7 +82,7 @@ class AnalysisAiDataSourceImpl(
         text: String,
         outputLang: String,
     ): String? = runCatching {
-        val languageName = AnalysisPromptBuilder.outputLanguageName(outputLang)
+        val languageName = "English"
         val excerpt = text.take(ON_DEVICE_SUMMARY_CHARS)
         val prompt = buildString {
             appendLine("Write a single concise 1-sentence news summary in $languageName (maximum 25 words). Return only the sentence, no quotes or bullet points.")
@@ -125,11 +125,10 @@ class AnalysisAiDataSourceImpl(
         outputLang: String,
         inferenceStrategy: InferenceStrategy,
     ): RawAnalysisDto = safeFirebaseCall {
-        val outputLanguageName = AnalysisPromptBuilder.outputLanguageName(outputLang)
+        val outputLanguageName = "English"
         val systemPrompt = AnalysisPromptBuilder.buildSystemInstruction(
             outputLanguage = outputLanguageName,
             publishDate = publishedDate,
-            source = source,
         )
         val userMessage = AnalysisPromptBuilder.buildUserMessage(
             source = source,
@@ -259,8 +258,6 @@ class AnalysisAiDataSourceImpl(
         "confidence" to Schema.enumeration(values = confidenceValues),
         "not_stated_note" to Schema.string(nullable = true),
     )
-
-    private val questionBaseRequired = listOf("headline", "details", "confidence", "not_stated_note")
 
     private val whatSchema: Schema by lazy {
         Schema.obj(

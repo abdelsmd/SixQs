@@ -43,9 +43,6 @@ class AnalysisLocalDataSource(
     fun observeHistory(accountId: String): Flow<List<HistoryWithAnalysis>> =
         historyDao.observeHistoryForAccount(accountId)
 
-    fun searchHistory(accountId: String, query: String): Flow<List<HistoryWithAnalysis>> =
-        historyDao.searchHistoryForAccount(accountId, query)
-
     suspend fun countHistoryForAccount(accountId: String): Int =
         historyDao.countForAccount(accountId)
 
@@ -55,15 +52,13 @@ class AnalysisLocalDataSource(
         now: Long,
     ): HistoryEntryEntity {
         val existing = historyDao.getHistoryEntry(accountId, analysisId)
-        val entry = if (existing != null) {
-            existing.copy(
-                lastViewedAt = now,
-                updatedAt = now,
-                isDeleted = false,
-                syncStatus = SyncStatus.PENDING_UPLOAD,
-            )
-        } else {
-            HistoryEntryEntity(
+        val entry = existing?.copy(
+            lastViewedAt = now,
+            updatedAt = now,
+            isDeleted = false,
+            syncStatus = SyncStatus.PENDING_UPLOAD,
+        )
+            ?: HistoryEntryEntity(
                 id = "${accountId}_${analysisId}",
                 accountId = accountId,
                 analysisId = analysisId,
@@ -74,13 +69,8 @@ class AnalysisLocalDataSource(
                 isDeleted = false,
                 syncStatus = SyncStatus.PENDING_UPLOAD,
             )
-        }
         historyDao.upsertHistoryEntry(entry)
         return entry
-    }
-
-    suspend fun setBookmarked(historyId: String, isBookmarked: Boolean, now: Long) {
-        historyDao.setBookmarked(historyId = historyId, isBookmarked = isBookmarked, updatedAt = now)
     }
 
     suspend fun markDeleted(historyId: String, now: Long) {

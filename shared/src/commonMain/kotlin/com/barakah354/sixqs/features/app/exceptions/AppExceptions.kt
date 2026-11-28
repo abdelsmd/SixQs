@@ -1,7 +1,5 @@
 package com.barakah354.sixqs.features.app.exceptions
 
-import kotlin.time.Duration
-
 /**
  * Base exception for application and business logic failures.
  *
@@ -97,7 +95,6 @@ class BadRequestException(
 /** Thrown when rate limiting or too many requests occur. (Firebase: too-many-requests) */
 class TooManyRequestsException(
     message: String = "Too many requests. Please try again later.",
-    val retryAfter: Duration? = null,
     cause: Throwable? = null,
 ) : AppBusinessException(message = message, errorCode = "too-many-requests", cause = cause)
 
@@ -106,8 +103,3 @@ class InsufficientCreditsException(
     message: String = "Insufficient credits to perform a new analysis",
     cause: Throwable? = null,
 ) : AppBusinessException(message = message, errorCode = "insufficient-credits", cause = cause)
-
-// Aliases for compatibility
-typealias NotFoundException = DocumentNotFoundException
-typealias ForbiddenException = PermissionDeniedException
-typealias RateLimitExceededException = TooManyRequestsException

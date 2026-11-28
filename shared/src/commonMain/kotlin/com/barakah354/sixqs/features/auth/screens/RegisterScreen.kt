@@ -124,7 +124,7 @@ fun RegisterScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            // Back to login
+            // Back to log-in
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

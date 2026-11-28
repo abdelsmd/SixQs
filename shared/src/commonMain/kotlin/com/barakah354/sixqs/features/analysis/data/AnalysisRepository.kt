@@ -34,6 +34,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import com.barakah354.sixqs.utils.SyncStatus as WrapperSyncStatus
 
 class AnalysisRepository(
@@ -62,7 +63,6 @@ class AnalysisRepository(
      */
     suspend fun analyzeUrl(
         rawUrl: String,
-        lang: String = DEFAULT_LANG,
         inferenceStrategy: InferenceStrategy = InferenceStrategy.ONLY_IN_CLOUD,
     ): Result<AnalysisWithDetails> = runSuspendCatching {
         val cleanLang = DEFAULT_LANG
@@ -85,7 +85,7 @@ class AnalysisRepository(
             throw InsufficientCreditsException()
         }
 
-        // 1. Fetch & extract article
+        // Fetch & extract article
         val extracted = scraperDataSource.fetchAndExtract(normalizedUrl)
         val canonicalRaw = extracted.canonicalUrl ?: normalizedUrl
         val canonicalUrl = UrlNormalizer.normalize(canonicalRaw) ?: canonicalRaw
@@ -94,14 +94,14 @@ class AnalysisRepository(
         val sourceName = extracted.siteName ?: UrlNormalizer.extractHost(canonicalUrl)
         val publishDate = extracted.publishedAt ?: "unknown"
 
-        // 2. Check local cache with canonical URL
+        // Check local cache with canonical URL
         localDataSource.getAnalysisById(analysisId)?.let { cachedLocal ->
             linkHistoryAndSyncBestEffort(analysisId = cachedLocal.analysis.id, now = now)
             return@runSuspendCatching cachedLocal
         }
 
-        // 3. Check Firestore remote cache (bounded timeout so slow network never blocks)
-        val remoteCached = withTimeoutOrNull(REMOTE_CACHE_TIMEOUT_MS) {
+        // Check Firestore remote cache (bounded timeout so slow network never blocks)
+        val remoteCached = withTimeoutOrNull(REMOTE_CACHE_TIMEOUT_MS.milliseconds) {
             runCatching { remoteDataSource.getCachedAnalysis(analysisId) }.getOrNull()
         }
 
@@ -112,7 +112,7 @@ class AnalysisRepository(
             return@runSuspendCatching savedLocal
         }
 
-        // 4. Hybrid AI analysis: run relevance guard & oneLineSummary on-device if enabled & available;
+        // Hybrid AI analysis: run relevance guard & oneLineSummary on-device if enabled & available;
         //    otherwise run everything remotely.
         val useOnDevice = appPrefDataSource.isOnDeviceAiEnabled() && aiDataSource.isOnDeviceAvailable()
         if (useOnDevice) {
@@ -160,7 +160,7 @@ class AnalysisRepository(
             )
         }
 
-        // 5. Enrich people & places
+        // Enrich people & places
         val enriched = enrichmentDataSource.enrich(
             analysisId = analysisId,
             raw = rawAnalysis,
@@ -169,7 +169,7 @@ class AnalysisRepository(
             sourceName = sourceName,
         )
 
-        // 6. Save locally + deduct 1 credit + link history + sync to Firestore in background
+        // Save locally + deduct 1 credit + link history + sync to Firestore in background
         val savedLocal = localDataSource.saveAnalysis(enriched, createdAt = now)
         deductCreditInBackground()
         linkHistoryLocalAndSyncInBackground(
@@ -211,11 +211,11 @@ class AnalysisRepository(
                 val entries = rawList.mapNotNull { element ->
                     runCatching { Json.decodeFromJsonElement<HistoryEntryEntity>(element) }.getOrNull()
                 }
-                for (entry in entries) {
-                    if (localDataSource.getAnalysisById(entry.analysisId) == null) {
-                        val remoteAnalysis = remoteDataSource.getCachedAnalysis(entry.analysisId)
+                for ((_, _, analysisId, _, createdAt) in entries) {
+                    if (localDataSource.getAnalysisById(analysisId) == null) {
+                        val remoteAnalysis = remoteDataSource.getCachedAnalysis(analysisId)
                         if (remoteAnalysis != null) {
-                            localDataSource.saveAnalysis(remoteAnalysis, createdAt = entry.createdAt)
+                            localDataSource.saveAnalysis(remoteAnalysis, createdAt = createdAt)
                         }
                     }
                 }
@@ -235,32 +235,8 @@ class AnalysisRepository(
         )
     }
 
-    fun observeHistory(): Flow<List<HistoryWithAnalysis>> {
-        val accountId = userPrefDataSource.getUserId() ?: return flowOf(emptyList())
-        return localDataSource.observeHistory(accountId)
-    }
-
-    fun searchHistory(query: String): Flow<List<HistoryWithAnalysis>> {
-        val accountId = userPrefDataSource.getUserId() ?: return flowOf(emptyList())
-        return if (query.isBlank()) {
-            localDataSource.observeHistory(accountId)
-        } else {
-            localDataSource.searchHistory(accountId, query.trim())
-        }
-    }
-
     suspend fun getAnalysisById(analysisId: String): AnalysisWithDetails? =
         localDataSource.getAnalysisById(analysisId)
-
-    suspend fun toggleBookmark(historyId: String, isBookmarked: Boolean): Result<Unit> =
-        runSuspendCatching {
-            val now = nowMillis()
-            localDataSource.setBookmarked(historyId, isBookmarked, now)
-            val accountId = userPrefDataSource.getUserId()
-            if (accountId != null) {
-                syncPendingHistoryBestEffort(accountId)
-            }
-        }
 
     suspend fun deleteHistoryItem(historyId: String): Result<Unit> =
         runSuspendCatching {
@@ -274,22 +250,6 @@ class AnalysisRepository(
                 }
             }
         }
-
-    suspend fun syncHistoryWithRemote(): Result<Unit> = runSuspendCatching {
-        val accountId = userPrefDataSource.getUserId() ?: return@runSuspendCatching
-        syncPendingHistoryBestEffort(accountId)
-
-        val remoteEntries = remoteDataSource.fetchUserHistory(accountId)
-        for (entry in remoteEntries) {
-            if (localDataSource.getAnalysisById(entry.analysisId) == null) {
-                val remoteAnalysis = remoteDataSource.getCachedAnalysis(entry.analysisId)
-                if (remoteAnalysis != null) {
-                    localDataSource.saveAnalysis(remoteAnalysis, createdAt = entry.createdAt)
-                }
-            }
-        }
-        localDataSource.upsertHistoryEntries(remoteEntries)
-    }
 
     // ----------------------------- Helpers
 

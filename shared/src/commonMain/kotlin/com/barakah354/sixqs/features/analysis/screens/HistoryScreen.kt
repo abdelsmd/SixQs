@@ -21,8 +21,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -31,9 +34,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,8 +58,12 @@ import com.barakah354.sixqs.utils.SyncStatus
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import sixqs.shared.generated.resources.Res
+import sixqs.shared.generated.resources.cancel_button
+import sixqs.shared.generated.resources.delete_history_dialog_message
+import sixqs.shared.generated.resources.delete_history_dialog_title
 import sixqs.shared.generated.resources.empty_history
 import sixqs.shared.generated.resources.recent_analyses
+import sixqs.shared.generated.resources.remove_button
 import sixqs.shared.generated.resources.search_history_placeholder
 
 @Composable
@@ -70,6 +81,7 @@ internal fun HistoryRoute(
         searchQuery = searchQuery,
         onSearchQueryChange = viewModel::onSearchQueryChange,
         onRefresh = viewModel::refresh,
+        onDeleteItem = viewModel::deleteHistoryItem,
         onBackClick = onBackClick,
         onItemClick = onItemClick,
     )
@@ -82,10 +94,53 @@ fun HistoryScreen(
     searchQuery: String = "",
     onSearchQueryChange: (String) -> Unit = {},
     onRefresh: () -> Unit = {},
+    onDeleteItem: (String) -> Unit = {},
     onBackClick: () -> Unit,
     onItemClick: (String) -> Unit = {},
 ) {
     val isDark = LocalThemeState.current.isDark
+    var pendingDeleteId by remember { mutableStateOf<String?>(null) }
+
+    pendingDeleteId?.let { historyId ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteId = null },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Text(
+                    text = stringResource(Res.string.delete_history_dialog_title),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(Res.string.delete_history_dialog_message),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteItem(historyId)
+                        pendingDeleteId = null
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text(
+                        text = stringResource(Res.string.remove_button),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteId = null }) {
+                    Text(stringResource(Res.string.cancel_button))
+                }
+            }
+        )
+    }
 
     AmbientGlowBackground {
         Column(
@@ -180,7 +235,8 @@ fun HistoryScreen(
                         HistoryAnalysisCard(
                             item = item,
                             isDark = isDark,
-                            onClick = { onItemClick(item.analysis.analysis.id) }
+                            onClick = { onItemClick(item.analysis.analysis.id) },
+                            onDeleteClick = { pendingDeleteId = item.historyEntry.id },
                         )
                     }
                 }
@@ -196,6 +252,7 @@ private fun HistoryAnalysisCard(
     item: HistoryWithAnalysis,
     isDark: Boolean,
     onClick: () -> Unit,
+    onDeleteClick: () -> Unit,
 ) {
     val analysis = item.analysis.analysis
 
@@ -232,12 +289,28 @@ private fun HistoryAnalysisCard(
                     )
                 }
 
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    IconButton(
+                        onClick = onDeleteClick,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             Text(
