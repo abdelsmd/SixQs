@@ -15,6 +15,8 @@ import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.InferenceMode
 import com.google.firebase.ai.OnDeviceConfig
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.ondevice.FirebaseAIOnDevice
+import com.google.firebase.ai.ondevice.OnDeviceModelStatus
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.PublicPreviewAPI
 import com.google.firebase.ai.type.RequestOptions
@@ -43,6 +45,76 @@ class AnalysisAiDataSourceImpl(
         ignoreUnknownKeys = true
         isLenient = true
         explicitNulls = false
+    }
+
+    @Suppress("DEPRECATION")
+    override suspend fun isOnDeviceAvailable(): Boolean = runCatching {
+        FirebaseAIOnDevice.checkStatus() == OnDeviceModelStatus.AVAILABLE
+    }.getOrDefault(false)
+
+    @OptIn(PublicPreviewAPI::class)
+    override suspend fun checkArticleRelevanceOnDevice(
+        title: String?,
+        text: String,
+    ): Boolean = runCatching {
+        val excerpt = text.take(ON_DEVICE_EXCERPT_CHARS)
+        val prompt = buildString {
+            appendLine("Determine if the following web page text is a real news article/report (answer YES), or a paywall, cookie notice, login gate, error page, or navigation boilerplate (answer NO).")
+            appendLine("Reply with ONLY YES or NO.")
+            if (!title.isNullOrBlank()) appendLine("Title: $title")
+            appendLine("Text:")
+            append(excerpt)
+        }
+        val model = createOnDevicePlainTextModel(temperatureValue = 0.0f)
+        val answer = withTimeout(ON_DEVICE_TIMEOUT_MS.milliseconds) {
+            model.generateContent(prompt).text?.trim().orEmpty()
+        }
+        Log.d(TAG, "On-device relevance guard answer='$answer'")
+        !answer.uppercase().startsWith("NO")
+    }.getOrElse { err ->
+        Log.w(TAG, "On-device relevance check skipped (${err::class.simpleName}: ${err.message})")
+        true
+    }
+
+    @OptIn(PublicPreviewAPI::class)
+    override suspend fun generateOneLineSummaryOnDevice(
+        title: String?,
+        text: String,
+        outputLang: String,
+    ): String? = runCatching {
+        val languageName = AnalysisPromptBuilder.outputLanguageName(outputLang)
+        val excerpt = text.take(ON_DEVICE_SUMMARY_CHARS)
+        val prompt = buildString {
+            appendLine("Write a single concise 1-sentence news summary in $languageName (maximum 25 words). Return only the sentence, no quotes or bullet points.")
+            if (!title.isNullOrBlank()) appendLine("Title: $title")
+            appendLine("Article:")
+            append(excerpt)
+        }
+        val model = createOnDevicePlainTextModel(temperatureValue = appRemoteConfig.aiTemperature)
+        val summary = withTimeout(ON_DEVICE_TIMEOUT_MS.milliseconds) {
+            model.generateContent(prompt).text?.trim()
+        }
+        Log.d(TAG, "On-device oneLineSummary chars=${summary?.length ?: 0}")
+        summary?.takeIf { it.isNotBlank() }
+    }.getOrElse { err ->
+        Log.w(TAG, "On-device oneLineSummary failed (${err::class.simpleName}: ${err.message})")
+        null
+    }
+
+    @OptIn(PublicPreviewAPI::class)
+    private fun createOnDevicePlainTextModel(temperatureValue: Float): GenerativeModel {
+        val ai = Firebase.ai(backend = GenerativeBackend.googleAI())
+        val config = generationConfig {
+            temperature = temperatureValue
+        }
+        return ai.generativeModel(
+            modelName = appRemoteConfig.aiCloudModel,
+            generationConfig = config,
+            onDeviceConfig = OnDeviceConfig(
+                mode = InferenceMode.ONLY_ON_DEVICE,
+                temperature = temperatureValue,
+            ),
+        )
     }
 
     override suspend fun analyzeArticle(
@@ -282,6 +354,9 @@ class AnalysisAiDataSourceImpl(
     private companion object {
         const val TAG = "SixQsAI"
         const val GEMINI_TIMEOUT_MS = 120_000L
+        const val ON_DEVICE_TIMEOUT_MS = 15_000L
+        const val ON_DEVICE_EXCERPT_CHARS = 2_500
+        const val ON_DEVICE_SUMMARY_CHARS = 3_500
         const val MAX_ATTEMPTS = 2
     }
 }

@@ -15,6 +15,7 @@ import com.barakah354.sixqs.features.analysis.data.sources.remote.ArticleScraper
 import com.barakah354.sixqs.features.analysis.data.sources.remote.InferenceStrategy
 import com.barakah354.sixqs.features.analysis.data.utils.UrlNormalizer
 import com.barakah354.sixqs.features.analysis.data.utils.sha256Hex
+import com.barakah354.sixqs.features.app.exceptions.BadRequestException
 import com.barakah354.sixqs.features.app.exceptions.InsufficientCreditsException
 import com.barakah354.sixqs.features.app.exceptions.ValidationException
 import com.barakah354.sixqs.features.auth.data.AuthRepository
@@ -25,6 +26,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -61,7 +64,7 @@ class AnalysisRepository(
     suspend fun analyzeUrl(
         rawUrl: String,
         lang: String = userPrefDataSource.getPreferredLanguage() ?: "en",
-        inferenceStrategy: InferenceStrategy = InferenceStrategy.PREFER_ON_DEVICE,
+        inferenceStrategy: InferenceStrategy = InferenceStrategy.ONLY_IN_CLOUD,
     ): Result<AnalysisWithDetails> = runSuspendCatching {
         val cleanLang = lang.lowercase().trim()
         if (cleanLang !in AnalysisPromptBuilder.ALLOWED_LANGS) {
@@ -113,15 +116,53 @@ class AnalysisRepository(
             return@runSuspendCatching savedLocal
         }
 
-        // 4. Run Firebase AI Logic analysis
-        val rawAnalysis = aiDataSource.analyzeArticle(
-            source = sourceName,
-            publishedDate = publishDate,
-            title = extracted.title,
-            text = extracted.text,
-            outputLang = cleanLang,
-            inferenceStrategy = inferenceStrategy,
-        )
+        // 4. Hybrid AI analysis: run relevance guard & oneLineSummary on-device if enabled & available;
+        //    otherwise run everything remotely.
+        val useOnDevice = appPrefDataSource.isOnDeviceAiEnabled() && aiDataSource.isOnDeviceAvailable()
+        if (useOnDevice) {
+            val isRelevant = aiDataSource.checkArticleRelevanceOnDevice(
+                title = extracted.title,
+                text = extracted.text,
+            )
+            if (!isRelevant) {
+                throw BadRequestException("This page does not appear to be a readable news article.")
+            }
+        }
+
+        val rawAnalysis = if (useOnDevice) {
+            coroutineScope {
+                val onDeviceSummaryDeferred = async {
+                    aiDataSource.generateOneLineSummaryOnDevice(
+                        title = extracted.title,
+                        text = extracted.text,
+                        outputLang = cleanLang,
+                    )
+                }
+                val remoteRaw = aiDataSource.analyzeArticle(
+                    source = sourceName,
+                    publishedDate = publishDate,
+                    title = extracted.title,
+                    text = extracted.text,
+                    outputLang = cleanLang,
+                    inferenceStrategy = InferenceStrategy.ONLY_IN_CLOUD,
+                )
+                val onDeviceSummary = onDeviceSummaryDeferred.await()
+                if (!onDeviceSummary.isNullOrBlank()) {
+                    remoteRaw.copy(oneLineSummary = onDeviceSummary)
+                } else {
+                    remoteRaw
+                }
+            }
+        } else {
+            aiDataSource.analyzeArticle(
+                source = sourceName,
+                publishedDate = publishDate,
+                title = extracted.title,
+                text = extracted.text,
+                outputLang = cleanLang,
+                inferenceStrategy = inferenceStrategy,
+            )
+        }
 
         // 5. Enrich people & places
         val enriched = enrichmentDataSource.enrich(

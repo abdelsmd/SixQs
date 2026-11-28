@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Toll
 import androidx.compose.material3.AlertDialog
@@ -88,6 +89,9 @@ import sixqs.shared.generated.resources.error_recent_login_required
 import sixqs.shared.generated.resources.get_credit_button
 import sixqs.shared.generated.resources.language_label
 import sixqs.shared.generated.resources.logout_button
+import sixqs.shared.generated.resources.on_device_ai_label
+import sixqs.shared.generated.resources.on_device_ai_subtitle
+import sixqs.shared.generated.resources.on_device_ai_unavailable
 import sixqs.shared.generated.resources.privacy_policy
 import sixqs.shared.generated.resources.settings_account
 import sixqs.shared.generated.resources.settings_legal
@@ -130,6 +134,7 @@ internal fun SettingsRoute(
         uiState = uiState,
         onBackClick = onBackClick,
         onThemeToggled = viewModel::updateThemePreference,
+        onOnDeviceAiToggled = viewModel::updateOnDeviceAiEnabled,
         onLogoutClick = viewModel::logout,
         onDeleteAccountConfirm = viewModel::deleteAccount,
     )
@@ -140,6 +145,7 @@ fun SettingsScreen(
     uiState: SettingsUiState = SettingsUiState(),
     onBackClick: () -> Unit = {},
     onThemeToggled: (Boolean) -> Unit = {},
+    onOnDeviceAiToggled: (Boolean) -> Unit = {},
     onLogoutClick: () -> Unit = {},
     onDeleteAccountConfirm: (String?) -> Unit = {},
 ) {
@@ -349,6 +355,70 @@ fun SettingsScreen(
                         trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                         onClick = { showLanguagePicker = true }
                     )
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (uiState.isOnDeviceAiAvailable) {
+                                    Modifier.clickable { onOnDeviceAiToggled(!uiState.isOnDeviceAiEnabled) }
+                                } else {
+                                    Modifier
+                                }
+                            )
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Memory,
+                                contentDescription = null,
+                                tint = if (uiState.isOnDeviceAiAvailable) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                }
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = stringResource(Res.string.on_device_ai_label),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = if (uiState.isOnDeviceAiAvailable) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                                Text(
+                                    text = stringResource(
+                                        if (uiState.isOnDeviceAiAvailable) {
+                                            Res.string.on_device_ai_subtitle
+                                        } else {
+                                            Res.string.on_device_ai_unavailable
+                                        }
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = uiState.isOnDeviceAiEnabled,
+                            enabled = uiState.isOnDeviceAiAvailable,
+                            onCheckedChange = onOnDeviceAiToggled,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                checkedTrackColor = MaterialTheme.colorScheme.primary
+                            )
+                        )
+                    }
                 }
 
                 // Section 2: Legal (Privacy Policy + Terms of Use)

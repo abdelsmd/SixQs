@@ -102,6 +102,9 @@
     <string name="settings_preferences">Preferences</string>
     <string name="theme_label">Dark theme</string>
     <string name="language_label">Language</string>
+    <string name="on_device_ai_label">On-device AI</string>
+    <string name="on_device_ai_subtitle">Use local AI for quick checks &amp; summaries</string>
+    <string name="on_device_ai_unavailable">Unavailable on this device</string>
     <string name="settings_legal">Legal</string>
     <string name="privacy_policy">Privacy Policy</string>
     <string name="terms_of_use">Terms of Use</string>

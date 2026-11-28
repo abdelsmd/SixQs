@@ -22,13 +22,26 @@ enum class InferenceStrategy {
 }
 
 interface AnalysisAiDataSource {
+    suspend fun isOnDeviceAvailable(): Boolean = false
+
+    suspend fun checkArticleRelevanceOnDevice(
+        title: String?,
+        text: String,
+    ): Boolean = true
+
+    suspend fun generateOneLineSummaryOnDevice(
+        title: String?,
+        text: String,
+        outputLang: String,
+    ): String? = null
+
     suspend fun analyzeArticle(
         source: String,
         publishedDate: String,
         title: String?,
         text: String,
         outputLang: String,
-        inferenceStrategy: InferenceStrategy = InferenceStrategy.PREFER_ON_DEVICE,
+        inferenceStrategy: InferenceStrategy = InferenceStrategy.ONLY_IN_CLOUD,
     ): RawAnalysisDto
 }
 

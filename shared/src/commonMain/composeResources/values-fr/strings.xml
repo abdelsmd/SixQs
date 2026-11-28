@@ -102,6 +102,9 @@
     <string name="settings_preferences">Préférences</string>
     <string name="theme_label">Thème sombre</string>
     <string name="language_label">Langue</string>
+    <string name="on_device_ai_label">IA sur l\'appareil</string>
+    <string name="on_device_ai_subtitle">Utiliser l\'IA locale pour les résumés rapides</string>
+    <string name="on_device_ai_unavailable">Indisponible sur cet appareil</string>
     <string name="settings_legal">Mentions légales</string>
     <string name="privacy_policy">Politique de confidentialité</string>
     <string name="terms_of_use">Conditions d'utilisation</string>

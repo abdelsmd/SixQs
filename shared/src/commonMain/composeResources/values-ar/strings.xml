@@ -102,6 +102,9 @@
     <string name="settings_preferences">التفضيلات</string>
     <string name="theme_label">المظهر الداكن</string>
     <string name="language_label">اللغة</string>
+    <string name="on_device_ai_label">الذكاء الاصطناعي على الجهاز</string>
+    <string name="on_device_ai_subtitle">استخدام الذكاء الاصطناعي المحلي للملخصات السريعة</string>
+    <string name="on_device_ai_unavailable">غير متوفر على هذا الجهاز</string>
     <string name="settings_legal">معلومات قانونية</string>
     <string name="privacy_policy">سياسة الخصوصية</string>
     <string name="terms_of_use">شروط الاستخدام</string>
