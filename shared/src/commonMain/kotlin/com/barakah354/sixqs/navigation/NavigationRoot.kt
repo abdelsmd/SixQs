@@ -53,6 +53,7 @@ fun NavigationRoot(
         entryProvider = entryProvider {
             entry<Route.Loading> {
                 LoadingRoute(
+                    appViewModel = appViewModel,
                     onNavigateToAuth = {
                         rootBackStack.remove(Route.Loading)
                         if (rootBackStack.none { it is Route.Auth }) {

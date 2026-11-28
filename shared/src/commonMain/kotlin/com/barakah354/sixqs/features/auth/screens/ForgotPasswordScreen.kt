@@ -42,7 +42,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.barakah354.sixqs.common.exceptions.UiError
 import com.barakah354.sixqs.domain.UiEvent
 import com.barakah354.sixqs.features.analysis.screens.AmbientGlowBackground
@@ -54,7 +53,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import sixqs.shared.generated.resources.Res
 import sixqs.shared.generated.resources.back_to_login
-import sixqs.shared.generated.resources.brand_short
 import sixqs.shared.generated.resources.email_label
 import sixqs.shared.generated.resources.email_placeholder
 import sixqs.shared.generated.resources.forgot_password_subtitle
@@ -150,18 +148,6 @@ fun ForgotPasswordScreen(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = stringResource(Res.string.brand_short),
-                    style = MaterialTheme.typography.displaySmall.copy(
-                        fontWeight = FontWeight.Black,
-                        fontSize = 36.sp,
-                        letterSpacing = (-1).sp
-                    ),
-                    color = MaterialTheme.colorScheme.primary
-                )
-
-                Spacer(modifier = Modifier.height(10.dp))
-
                 Text(
                     text = stringResource(Res.string.forgot_password_title),
                     style = MaterialTheme.typography.headlineSmall.copy(

@@ -25,6 +25,7 @@ data class PersonEntity(
     val roleInStory: String,
     val description: String,
     val wikipediaUrl: String? = null,
+    val imageUrl: String? = null,
     val isPublicFigure: Boolean,
     val isObscure: Boolean
 )

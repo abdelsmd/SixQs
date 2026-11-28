@@ -16,8 +16,14 @@
     <string name="about_label">À propos</string>
 
     <!-- Analysis Screen -->
+    <string name="analysis_header_title">Résumé</string>
     <string name="analyzing_article">Analyse de votre article</string>
     <string name="analyzing_subtitle">Formulation des six questions…</string>
+    <string name="analyzing_step_1">Lecture et résumé de l\'article…</string>
+    <string name="analyzing_step_2">Réponse aux six questions clés…</string>
+    <string name="analyzing_step_3">Identification des personnes et rôles…</string>
+    <string name="analyzing_step_4">Cartographie des lieux et dates…</string>
+    <string name="analyzing_step_5">Finalisation de votre synthèse…</string>
     <string name="back_to_home">Retour à l'accueil</string>
     <string name="back">Retour</string>
     <string name="source_prefix">Source :</string>
@@ -119,4 +125,5 @@
     <string name="expand_map">Agrandir la carte</string>
     <string name="close_map">Fermer la carte</string>
     <string name="open_in_maps">Ouvrir dans Maps</string>
+    <string name="error_place_no_coordinates">Aucune coordonnée disponible pour ce lieu</string>
 </resources>

@@ -57,6 +57,7 @@ object AnalysisMapper {
                 roleInStory = person.roleInStory,
                 description = person.description,
                 wikipediaUrl = person.wikipediaUrl,
+                imageUrl = person.imageUrl,
                 isPublicFigure = person.isPublicFigure,
                 isObscure = person.isObscure,
             )

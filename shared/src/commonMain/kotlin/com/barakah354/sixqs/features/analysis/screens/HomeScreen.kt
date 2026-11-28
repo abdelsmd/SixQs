@@ -3,6 +3,7 @@ package com.barakah354.sixqs.features.analysis.screens
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -48,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -63,15 +66,17 @@ import com.barakah354.sixqs.ui.components.snackbar.LocalSnackbarController
 import com.barakah354.sixqs.ui.theme.LocalThemeState
 import com.barakah354.sixqs.ui.theme.SixQsTheme
 import com.barakah354.sixqs.utils.system.rememberPasteFromClipboard
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import sixqs.shared.generated.resources.Res
 import sixqs.shared.generated.resources.analyze_button
-import sixqs.shared.generated.resources.brand_short
+import sixqs.shared.generated.resources.app_name
 import sixqs.shared.generated.resources.error_invalid_url
 import sixqs.shared.generated.resources.error_website_not_accepted
 import sixqs.shared.generated.resources.history_button
 import sixqs.shared.generated.resources.home_headline
+import sixqs.shared.generated.resources.logo
 import sixqs.shared.generated.resources.paste_button
 import sixqs.shared.generated.resources.recently_summarized
 import sixqs.shared.generated.resources.settings_title
@@ -154,13 +159,11 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = stringResource(Res.string.brand_short),
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontWeight = FontWeight.Black,
-                        letterSpacing = (-0.5).sp
-                    ),
-                    color = MaterialTheme.colorScheme.primary
+                Image(
+                    painter = painterResource(Res.drawable.logo),
+                    contentDescription = stringResource(Res.string.app_name),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.width(96.dp).height(70.dp)
                 )
 
                 Row(

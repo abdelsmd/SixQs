@@ -88,6 +88,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.navigation3)
             implementation(libs.coil3.compose)
+            implementation(libs.fontawesome)
 
             // Koin
             implementation(project.dependencies.platform(libs.koin.core))

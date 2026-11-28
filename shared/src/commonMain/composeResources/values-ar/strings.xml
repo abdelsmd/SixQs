@@ -16,8 +16,14 @@
     <string name="about_label">حول</string>
 
     <!-- Analysis Screen -->
+    <string name="analysis_header_title">الملخص</string>
     <string name="analyzing_article">جارٍ تحليل المقال</string>
     <string name="analyzing_subtitle">جارٍ طرح الأسئلة الستة…</string>
+    <string name="analyzing_step_1">قراءة المقال وتلخيصه…</string>
+    <string name="analyzing_step_2">الإجابة عن الأسئلة الستة الرئيسية…</string>
+    <string name="analyzing_step_3">تحديد الشخصيات والأدوار…</string>
+    <string name="analyzing_step_4">تحديد الأماكن والتواريخ على الخريطة…</string>
+    <string name="analyzing_step_5">إعداد الملخص النهائي…</string>
     <string name="back_to_home">العودة للرئيسية</string>
     <string name="back">رجوع</string>
     <string name="source_prefix">المصدر:</string>
@@ -119,4 +125,5 @@
     <string name="expand_map">توسيع الخريطة</string>
     <string name="close_map">إغلاق الخريطة</string>
     <string name="open_in_maps">فتح في الخرائط</string>
+    <string name="error_place_no_coordinates">لا تتوفر إحداثيات لهذا المكان</string>
 </resources>

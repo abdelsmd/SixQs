@@ -131,6 +131,7 @@ data class EnrichedPerson(
     val roleInStory: String,
     val description: String,
     val wikipediaUrl: String? = null,
+    val imageUrl: String? = null,
     val social: List<EnrichedSocialLink> = emptyList(),
     val isPublicFigure: Boolean = false,
     val isObscure: Boolean = false,

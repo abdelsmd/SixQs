@@ -16,8 +16,14 @@
     <string name="about_label">About</string>
 
     <!-- Analysis Screen -->
+    <string name="analysis_header_title">Summary</string>
     <string name="analyzing_article">Analyzing your article</string>
     <string name="analyzing_subtitle">Asking the six questions…</string>
+    <string name="analyzing_step_1">Reading &amp; summarizing the story…</string>
+    <string name="analyzing_step_2">Answering the six key questions…</string>
+    <string name="analyzing_step_3">Identifying key people &amp; roles…</string>
+    <string name="analyzing_step_4">Mapping places &amp; timelines…</string>
+    <string name="analyzing_step_5">Finalizing your briefing…</string>
     <string name="back_to_home">Back to home</string>
     <string name="back">Back</string>
     <string name="source_prefix">Source:</string>
@@ -119,4 +125,5 @@
     <string name="expand_map">Expand map</string>
     <string name="close_map">Close map</string>
     <string name="open_in_maps">Open in Maps</string>
+    <string name="error_place_no_coordinates">No coordinates available for this place</string>
 </resources>

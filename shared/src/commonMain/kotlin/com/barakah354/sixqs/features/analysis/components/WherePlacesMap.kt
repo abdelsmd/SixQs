@@ -25,8 +25,9 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.LocationOff
 import androidx.compose.material.icons.rounded.LocationOn
-import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -70,6 +71,7 @@ import eu.buney.maps.rememberUpdatedMarkerState
 import org.jetbrains.compose.resources.stringResource
 import sixqs.shared.generated.resources.Res
 import sixqs.shared.generated.resources.close_map
+import sixqs.shared.generated.resources.error_place_no_coordinates
 import sixqs.shared.generated.resources.expand_map
 import sixqs.shared.generated.resources.next_card
 import sixqs.shared.generated.resources.open_in_maps
@@ -77,11 +79,14 @@ import sixqs.shared.generated.resources.previous_card
 import sixqs.shared.generated.resources.question_where
 
 private const val PLACE_FOCUS_ZOOM = 11f
+private const val PACIFIC_OCEAN_ZOOM = 2f
+private val PACIFIC_OCEAN_LAT_LNG = LatLng(0.0, -160.0)
 
 /**
  * Inline Google Map card for the WHERE question with an expand-to-fullscreen button,
  * custom UI pins, and a theme-matched place navigator card below the map (or at the
- * bottom of the screen when expanded).
+ * bottom of the screen when expanded). Places without coordinates remain navigable
+ * and display an error banner on the map when selected.
  */
 @Composable
 fun WherePlacesMapSection(
@@ -89,23 +94,25 @@ fun WherePlacesMapSection(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val mappablePlaces = remember(places) {
-        places.filter { it.lat != null && it.lng != null }
-    }
-    if (mappablePlaces.isEmpty()) return
+    if (places.isEmpty()) return
 
     val themeState = LocalThemeState.current
     var isFullScreen by rememberSaveable { mutableStateOf(false) }
-    var selectedIndex by rememberSaveable(mappablePlaces.size) { mutableStateOf(0) }
-    val safeIndex = selectedIndex.coerceIn(0, mappablePlaces.lastIndex)
-    val selectedPlace = mappablePlaces[safeIndex]
+    var selectedIndex by rememberSaveable(places.size) { mutableStateOf(0) }
+    val safeIndex = selectedIndex.coerceIn(0, places.lastIndex)
+    val selectedPlace = places[safeIndex]
+    val hasCoordinates = selectedPlace.lat != null && selectedPlace.lng != null
 
-    val initialLatLng = remember(mappablePlaces) {
-        val first = mappablePlaces.first()
-        LatLng(first.lat!!, first.lng!!)
+    val initialTarget = remember(places) {
+        val first = places.first()
+        if (first.lat != null && first.lng != null) {
+            LatLng(first.lat, first.lng) to PLACE_FOCUS_ZOOM
+        } else {
+            PACIFIC_OCEAN_LAT_LNG to PACIFIC_OCEAN_ZOOM
+        }
     }
     val inlineCameraState = rememberCameraPositionState {
-        position = CameraPosition(target = initialLatLng, zoom = PLACE_FOCUS_ZOOM)
+        position = CameraPosition(target = initialTarget.first, zoom = initialTarget.second)
     }
 
     Column(
@@ -120,7 +127,7 @@ fun WherePlacesMapSection(
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
         ) {
             PlacesGoogleMapContent(
-                places = mappablePlaces,
+                places = places,
                 selectedIndex = safeIndex,
                 accentColor = accentColor,
                 cameraPositionState = inlineCameraState,
@@ -131,6 +138,36 @@ fun WherePlacesMapSection(
                 ),
                 onSelectIndex = { selectedIndex = it }
             )
+
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                shadowElevation = if (themeState.isDark) 0.dp else 4.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.LocationOn,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = selectedPlace.name,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
 
             Surface(
                 onClick = { isFullScreen = true },
@@ -151,31 +188,68 @@ fun WherePlacesMapSection(
                         .size(18.dp)
                 )
             }
+
+            if (!hasCoordinates) {
+                NoCoordinatesMapErrorBanner(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(10.dp)
+                )
+            }
         }
 
         PlaceDetailNavigatorCard(
             place = selectedPlace,
             currentIndex = safeIndex,
-            totalCount = mappablePlaces.size,
+            totalCount = places.size,
             accentColor = accentColor,
             onPrevious = {
                 if (safeIndex > 0) selectedIndex = safeIndex - 1
             },
             onNext = {
-                if (safeIndex < mappablePlaces.lastIndex) selectedIndex = safeIndex + 1
+                if (safeIndex < places.lastIndex) selectedIndex = safeIndex + 1
             }
         )
     }
 
     if (isFullScreen) {
         FullScreenPlacesMapDialog(
-            places = mappablePlaces,
+            places = places,
             selectedIndex = safeIndex,
             accentColor = accentColor,
             isDarkTheme = themeState.isDark,
             onSelectIndex = { selectedIndex = it },
             onDismiss = { isFullScreen = false }
         )
+    }
+}
+
+@Composable
+private fun NoCoordinatesMapErrorBanner(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.95f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
+        shadowElevation = 4.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.LocationOff,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = stringResource(Res.string.error_place_no_coordinates),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onErrorContainer
+            )
+        }
     }
 }
 
@@ -190,11 +264,16 @@ private fun FullScreenPlacesMapDialog(
 ) {
     val safeIndex = selectedIndex.coerceIn(0, places.lastIndex)
     val selectedPlace = places[safeIndex]
-    val initialLatLng = remember(places) {
-        LatLng(selectedPlace.lat!!, selectedPlace.lng!!)
+    val hasCoordinates = selectedPlace.lat != null && selectedPlace.lng != null
+    val initialTarget = remember(places) {
+        if (selectedPlace.lat != null && selectedPlace.lng != null) {
+            LatLng(selectedPlace.lat, selectedPlace.lng) to PLACE_FOCUS_ZOOM
+        } else {
+            PACIFIC_OCEAN_LAT_LNG to PACIFIC_OCEAN_ZOOM
+        }
     }
     val fullScreenCameraState = rememberCameraPositionState {
-        position = CameraPosition(target = initialLatLng, zoom = PLACE_FOCUS_ZOOM)
+        position = CameraPosition(target = initialTarget.first, zoom = initialTarget.second)
     }
 
     Dialog(
@@ -273,12 +352,18 @@ private fun FullScreenPlacesMapDialog(
                 }
 
                 // Place details + Next/Previous bar at bottom of full-screen map
-                Box(
+                Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .navigationBarsPadding()
-                        .padding(16.dp)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    if (!hasCoordinates) {
+                        NoCoordinatesMapErrorBanner(
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        )
+                    }
                     PlaceDetailNavigatorCard(
                         place = selectedPlace,
                         currentIndex = safeIndex,
@@ -313,9 +398,13 @@ private fun PlacesGoogleMapContent(
     val targetLat = selectedPlace?.lat
     val targetLng = selectedPlace?.lng
 
-    LaunchedEffect(isMapLoaded, targetLat, targetLng) {
-        if (!isMapLoaded || targetLat == null || targetLng == null) return@LaunchedEffect
-        val update = CameraUpdateFactory.newLatLngZoom(LatLng(targetLat, targetLng), PLACE_FOCUS_ZOOM)
+    LaunchedEffect(isMapLoaded, selectedIndex, targetLat, targetLng) {
+        if (!isMapLoaded) return@LaunchedEffect
+        val update = if (targetLat != null && targetLng != null) {
+            CameraUpdateFactory.newLatLngZoom(LatLng(targetLat, targetLng), PLACE_FOCUS_ZOOM)
+        } else {
+            CameraUpdateFactory.newLatLngZoom(PACIFIC_OCEAN_LAT_LNG, PACIFIC_OCEAN_ZOOM)
+        }
         if (!hasMovedInitially) {
             runCatching { cameraPositionState.move(update) }
             hasMovedInitially = true
@@ -350,7 +439,7 @@ private fun PlacesGoogleMapContent(
                 PlaceMapPin(
                     name = place.name,
                     isSelected = isSelected,
-                    accentColor = accentColor
+                    pinColor = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -365,7 +454,7 @@ private fun PlacesGoogleMapContent(
 private fun PlaceMapPin(
     name: String,
     isSelected: Boolean,
-    accentColor: Color,
+    pinColor: Color,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -377,14 +466,14 @@ private fun PlaceMapPin(
                 shape = RoundedCornerShape(8.dp),
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 6.dp,
-                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
+                border = BorderStroke(1.dp, pinColor.copy(alpha = 0.35f)),
                 modifier = Modifier.padding(bottom = 4.dp)
             ) {
                 Text(
                     text = name,
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.Bold,
-                        color = accentColor
+                        color = pinColor
                     ),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -397,7 +486,7 @@ private fun PlaceMapPin(
             modifier = Modifier
                 .size(if (isSelected) 42.dp else 34.dp)
                 .shadow(elevation = 6.dp, shape = CircleShape)
-                .background(color = accentColor, shape = CircleShape)
+                .background(color = pinColor, shape = CircleShape)
                 .border(
                     width = if (isSelected) 2.5.dp else 2.dp,
                     color = Color.White,
@@ -424,7 +513,7 @@ private fun PlaceMapPin(
                 lineTo(size.width / 2, size.height)
                 close()
             }
-            drawPath(path = path, color = accentColor)
+            drawPath(path = path, color = pinColor)
         }
     }
 }
@@ -467,23 +556,6 @@ private fun PlaceDetailNavigatorCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(accentColor.copy(alpha = 0.14f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.LocationOn,
-                        contentDescription = null,
-                        tint = accentColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.size(12.dp))
-
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -538,7 +610,7 @@ private fun PlaceDetailNavigatorCard(
                             modifier = Modifier.size(34.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Map,
+                                imageVector = Icons.Rounded.Explore,
                                 contentDescription = stringResource(Res.string.open_in_maps),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(18.dp)

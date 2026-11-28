@@ -138,6 +138,7 @@ class AnalysisEnrichmentDataSourceImpl : AnalysisEnrichmentDataSource {
 
         return base.copy(
             wikipediaUrl = page.url,
+            imageUrl = page.imageUrl,
             social = socials,
         )
     }
@@ -196,6 +197,7 @@ class AnalysisEnrichmentDataSourceImpl : AnalysisEnrichmentDataSource {
         val wikidataId: String?,
         val lat: Double?,
         val lng: Double?,
+        val imageUrl: String? = null,
     )
 
     private suspend fun searchWikipedia(term: String, lang: String): Pair<String, String>? {
@@ -230,6 +232,9 @@ class AnalysisEnrichmentDataSourceImpl : AnalysisEnrichmentDataSource {
         val pageUrl = summary.optJSONObject("content_urls")
             ?.optJSONObject("desktop")
             ?.optString("page")
+            ?.takeIf { it.isNotBlank() }
+        val imageUrl = summary.optJSONObject("thumbnail")
+            ?.optString("source")
             ?.takeIf { it.isNotBlank() }
         val wikidataId = summary.optString("wikibase_item").takeIf { it.isNotBlank() }
         val coords = summary.optJSONObject("coordinates")
@@ -274,7 +279,7 @@ class AnalysisEnrichmentDataSourceImpl : AnalysisEnrichmentDataSource {
         }
 
         if (finalUrl == null && wikidataId == null) return null
-        return WikiLookup(url = finalUrl, wikidataId = wikidataId, lat = lat, lng = lng)
+        return WikiLookup(url = finalUrl, wikidataId = wikidataId, lat = lat, lng = lng, imageUrl = imageUrl)
     }
 
     private suspend fun getSocialLinks(wikidataId: String): List<EnrichedSocialLink> {

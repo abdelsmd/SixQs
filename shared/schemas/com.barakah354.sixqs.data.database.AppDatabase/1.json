@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "272a65070ea48716dbef0c914851730b",
+    "identityHash": "70eac3b056fd183d20fa54a64b2d0e43",
     "entities": [
       {
         "tableName": "accounts",
@@ -294,7 +294,7 @@
       },
       {
         "tableName": "analysis_people",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `analysisId` TEXT NOT NULL, `name` TEXT NOT NULL, `entityType` TEXT NOT NULL, `roleInStory` TEXT NOT NULL, `description` TEXT NOT NULL, `wikipediaUrl` TEXT, `isPublicFigure` INTEGER NOT NULL, `isObscure` INTEGER NOT NULL, FOREIGN KEY(`analysisId`) REFERENCES `analyses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `analysisId` TEXT NOT NULL, `name` TEXT NOT NULL, `entityType` TEXT NOT NULL, `roleInStory` TEXT NOT NULL, `description` TEXT NOT NULL, `wikipediaUrl` TEXT, `imageUrl` TEXT, `isPublicFigure` INTEGER NOT NULL, `isObscure` INTEGER NOT NULL, FOREIGN KEY(`analysisId`) REFERENCES `analyses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -335,6 +335,11 @@
           {
             "fieldPath": "wikipediaUrl",
             "columnName": "wikipediaUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "imageUrl",
+            "columnName": "imageUrl",
             "affinity": "TEXT"
           },
           {
@@ -712,7 +717,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '272a65070ea48716dbef0c914851730b')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '70eac3b056fd183d20fa54a64b2d0e43')"
     ]
   }
 }

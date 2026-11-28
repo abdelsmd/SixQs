@@ -1,10 +1,22 @@
 package com.barakah354.sixqs.features.analysis.screens
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,50 +39,65 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Business
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
-import com.barakah354.sixqs.features.analysis.components.WherePlacesMapSection
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import com.barakah354.sixqs.common.exceptions.UiError
 import com.barakah354.sixqs.domain.UiState
+import com.barakah354.sixqs.features.analysis.components.WherePlacesMapSection
 import com.barakah354.sixqs.features.analysis.data.common.QuestionBaseData
 import com.barakah354.sixqs.features.analysis.data.common.WhenQuestionData
 import com.barakah354.sixqs.features.analysis.data.entities.AnalysisEntity
@@ -83,18 +110,30 @@ import com.barakah354.sixqs.features.analysis.data.enums.QuestionKey
 import com.barakah354.sixqs.features.analysis.data.relationships.AnalysisWithDetails
 import com.barakah354.sixqs.features.analysis.data.relationships.PersonWithSocials
 import com.barakah354.sixqs.features.analysis.viewmodels.AnalysisViewModel
+import com.barakah354.sixqs.ui.components.ScreenHeader
+import com.barakah354.sixqs.ui.components.SocialBrandIcons
 import com.barakah354.sixqs.ui.theme.LocalQuestionCardPalette
 import com.barakah354.sixqs.ui.theme.LocalThemeState
 import com.barakah354.sixqs.ui.theme.SixQsTheme
 import com.barakah354.sixqs.utils.system.rememberShareText
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import sixqs.shared.generated.resources.Res
 import sixqs.shared.generated.resources.analysis_error_title
+import sixqs.shared.generated.resources.analysis_header_title
 import sixqs.shared.generated.resources.analyzing_article
-import sixqs.shared.generated.resources.analyzing_subtitle
+import sixqs.shared.generated.resources.analyzing_step_1
+import sixqs.shared.generated.resources.analyzing_step_2
+import sixqs.shared.generated.resources.analyzing_step_3
+import sixqs.shared.generated.resources.analyzing_step_4
+import sixqs.shared.generated.resources.analyzing_step_5
 import sixqs.shared.generated.resources.back_to_home
 import sixqs.shared.generated.resources.error_generic
 import sixqs.shared.generated.resources.error_insufficient_credits
@@ -103,7 +142,6 @@ import sixqs.shared.generated.resources.error_network
 import sixqs.shared.generated.resources.error_not_found
 import sixqs.shared.generated.resources.error_rate_limit
 import sixqs.shared.generated.resources.in_simple_terms_prefix
-import sixqs.shared.generated.resources.key_terms_label
 import sixqs.shared.generated.resources.next_card
 import sixqs.shared.generated.resources.previous_card
 import sixqs.shared.generated.resources.question_how
@@ -115,6 +153,14 @@ import sixqs.shared.generated.resources.question_why
 import sixqs.shared.generated.resources.retry_button
 import sixqs.shared.generated.resources.share
 import sixqs.shared.generated.resources.source_prefix
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
+
+private data class WhenMetaUi(
+    val dateText: String? = null,
+    val timeText: String? = null,
+    val timezoneText: String? = null,
+)
 
 private data class AnalysisCardModel(
     val titleRes: StringResource,
@@ -126,7 +172,7 @@ private data class AnalysisCardModel(
     val people: List<PersonWithSocials> = emptyList(),
     val places: List<PlaceEntity> = emptyList(),
     val glossary: List<GlossaryTermEntity> = emptyList(),
-    val whenMeta: String? = null,
+    val whenMeta: WhenMetaUi? = null,
 )
 
 @Composable
@@ -155,99 +201,215 @@ fun AnalysisScreen(
     onBackClick: () -> Unit,
     onRetry: () -> Unit = {},
 ) {
-    AmbientGlowBackground {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
+    var activeGlossaryTerm by remember { mutableStateOf<GlossaryTermEntity?>(null) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        AmbientGlowBackground(
+            modifier = Modifier.blur(if (activeGlossaryTerm != null) 12.dp else 0.dp)
         ) {
-            // Top bar with Back to home
-            Row(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .fillMaxSize()
+                    .statusBarsPadding()
             ) {
-                Row(
+                ScreenHeader(
+                    title = stringResource(Res.string.analysis_header_title),
+                    onBackClick = onBackClick,
+                )
+
+                when (uiState) {
+                    is UiState.Loading -> {
+                        AnalysisLoadingContent(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        )
+                    }
+
+                    is UiState.Error -> {
+                        AnalysisErrorContent(
+                            error = uiState.error,
+                            onRetry = onRetry,
+                            onBackClick = onBackClick,
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        )
+                    }
+
+                    is UiState.Success -> {
+                        AnalysisLoadedContent(
+                            data = uiState.data,
+                            onTermClick = { activeGlossaryTerm = it },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        )
+                    }
+                }
+
+                AiDisclaimerFooter()
+            }
+        }
+
+        // Glossary term popup with blurred backdrop
+        activeGlossaryTerm?.let { term ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.42f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { activeGlossaryTerm = null }
+                    )
+                    .padding(horizontal = 24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .clickable(onClick = onBackClick)
-                        .padding(vertical = 4.dp, horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        .fillMaxWidth()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {}
+                        ),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shadowElevation = 12.dp
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(Res.string.back_to_home),
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = stringResource(Res.string.back_to_home),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = term.term,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
+                            )
+                            IconButton(
+                                onClick = { activeGlossaryTerm = null },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        val prefix = stringResource(Res.string.in_simple_terms_prefix)
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(
+                                    SpanStyle(
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                ) {
+                                    append("$prefix ")
+                                }
+                                append(term.simpleExplanation)
+                            },
+                            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
-
-            when (uiState) {
-                is UiState.Loading -> {
-                    AnalysisLoadingContent(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                    )
-                }
-
-                is UiState.Error -> {
-                    AnalysisErrorContent(
-                        error = uiState.error,
-                        onRetry = onRetry,
-                        onBackClick = onBackClick,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                    )
-                }
-
-                is UiState.Success -> {
-                    AnalysisLoadedContent(
-                        data = uiState.data,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                    )
-                }
-            }
-
-            AiDisclaimerFooter()
         }
     }
 }
 
 @Composable
 private fun AnalysisLoadingContent(modifier: Modifier = Modifier) {
+    val steps = listOf(
+        stringResource(Res.string.analyzing_step_1),
+        stringResource(Res.string.analyzing_step_2),
+        stringResource(Res.string.analyzing_step_3),
+        stringResource(Res.string.analyzing_step_4),
+        stringResource(Res.string.analyzing_step_5),
+    )
+    var stepIndex by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(2_200L.milliseconds)
+            stepIndex = (stepIndex + 1) % steps.size
+        }
+    }
+
+    val infiniteTransition = rememberInfiniteTransition()
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.12f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+    )
+    val ringScale by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.55f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+    )
+    val ringAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.38f,
+        targetValue = 0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+    )
+
     Column(
         modifier = modifier.padding(horizontal = 32.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
+            modifier = Modifier.size(96.dp),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Rounded.AutoAwesome,
-                contentDescription = null,
-                modifier = Modifier.size(30.dp),
-                tint = MaterialTheme.colorScheme.onPrimary
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .scale(ringScale)
+                    .alpha(ringAlpha)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary)
             )
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .scale(pulseScale)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = null,
+                    modifier = Modifier.size(30.dp),
+                    tint = MaterialTheme.colorScheme.onPrimary
+                )
+            }
         }
 
-        Spacer(modifier = Modifier.height(22.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         Text(
             text = stringResource(Res.string.analyzing_article),
@@ -260,12 +422,20 @@ private fun AnalysisLoadingContent(modifier: Modifier = Modifier) {
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Text(
-            text = stringResource(Res.string.analyzing_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+        AnimatedContent(
+            targetState = steps[stepIndex],
+            transitionSpec = {
+                (slideInVertically { it / 2 } + fadeIn()) togetherWith
+                        (slideOutVertically { -it / 2 } + fadeOut())
+            },
+        ) { stepText ->
+            Text(
+                text = stepText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
 
         Spacer(modifier = Modifier.height(22.dp))
 
@@ -289,13 +459,19 @@ private fun AnalysisErrorContent(
         UiError.ServerUnreachable,
         UiError.ServiceUnavailable,
         UiError.Timeout -> stringResource(Res.string.error_network)
+
         UiError.RateLimitExceeded,
         UiError.QuotaExceeded -> stringResource(Res.string.error_rate_limit)
+
         UiError.NotFound -> stringResource(Res.string.error_not_found)
         UiError.InsufficientCredits -> stringResource(Res.string.error_insufficient_credits)
         UiError.BadRequest -> stringResource(Res.string.error_invalid_url)
-        is UiError.Validation -> error.fields.values.firstOrNull() ?: stringResource(Res.string.error_invalid_url)
-        is UiError.Unknown -> error.message?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.error_generic)
+        is UiError.Validation -> error.fields.values.firstOrNull()
+            ?: stringResource(Res.string.error_invalid_url)
+
+        is UiError.Unknown -> error.message?.takeIf { it.isNotBlank() }
+            ?: stringResource(Res.string.error_generic)
+
         else -> stringResource(Res.string.error_generic)
     }
 
@@ -383,6 +559,7 @@ private fun AnalysisErrorContent(
 @Composable
 private fun AnalysisLoadedContent(
     data: AnalysisWithDetails,
+    onTermClick: (GlossaryTermEntity) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalQuestionCardPalette.current
@@ -400,10 +577,7 @@ private fun AnalysisLoadedContent(
     val howLabel = stringResource(Res.string.question_how)
 
     val cards = remember(data, palette) {
-        val whenMetaParts = listOfNotNull(
-            analysis.whenQuestion.originalText.takeIf { it.isNotBlank() },
-            analysis.whenQuestion.timezone?.takeIf { it.isNotBlank() },
-        )
+        val whenFormatted = formatWhenMeta(analysis.whenQuestion)
         listOf(
             AnalysisCardModel(
                 titleRes = Res.string.question_what,
@@ -429,7 +603,7 @@ private fun AnalysisLoadedContent(
                 headline = analysis.whenQuestion.base.headline,
                 details = analysis.whenQuestion.base.details,
                 notStatedNote = analysis.whenQuestion.base.notStatedNote,
-                whenMeta = whenMetaParts.joinToString(" • ").takeIf { it.isNotBlank() },
+                whenMeta = whenFormatted,
             ),
             AnalysisCardModel(
                 titleRes = Res.string.question_where,
@@ -538,23 +712,23 @@ private fun AnalysisLoadedContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         // Article Title
         Text(
             text = analysis.title,
             style = MaterialTheme.typography.headlineSmall.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = 23.sp,
-                lineHeight = 29.sp
+                fontSize = 22.sp,
+                lineHeight = 27.sp
             ),
             color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 3,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 20.dp)
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // Carousel with Left/Right Arrow Buttons
         Box(
@@ -564,13 +738,14 @@ private fun AnalysisLoadedContent(
         ) {
             HorizontalPager(
                 state = pagerState,
-                contentPadding = PaddingValues(horizontal = 42.dp),
-                pageSpacing = 14.dp,
+                contentPadding = PaddingValues(horizontal = 32.dp),
+                pageSpacing = 12.dp,
                 modifier = Modifier.fillMaxSize()
             ) { page ->
                 AnalysisQuestionCarouselCard(
                     card = cards[page],
-                    isDark = isDark
+                    isDark = isDark,
+                    onTermClick = onTermClick,
                 )
             }
 
@@ -663,9 +838,8 @@ private fun CarouselArrowButton(
 private fun AnalysisQuestionCarouselCard(
     card: AnalysisCardModel,
     isDark: Boolean,
+    onTermClick: (GlossaryTermEntity) -> Unit,
 ) {
-    var selectedTerm by remember { mutableStateOf<GlossaryTermEntity?>(null) }
-
     Surface(
         modifier = Modifier.fillMaxSize(),
         shape = RoundedCornerShape(20.dp),
@@ -674,31 +848,34 @@ private fun AnalysisQuestionCarouselCard(
         shadowElevation = if (isDark) 0.dp else 4.dp
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Tinted Gradient Header
+            // Tinted Gradient Header (bigger question title + deeper gradient)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .height(96.dp)
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(card.headerBgColor, MaterialTheme.colorScheme.surface)
+                            colors = listOf(
+                                card.headerBgColor,
+                                card.headerBgColor.copy(alpha = 0.35f),
+                                MaterialTheme.colorScheme.surface,
+                            )
                         )
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = stringResource(card.titleRes),
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.5.sp
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 4.sp
                     ),
                     color = card.accentColor
                 )
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-
-            // Scrollable Card Body
+            // Scrollable Card Body (top-aligned)
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -737,120 +914,88 @@ private fun AnalysisQuestionCarouselCard(
                 }
 
                 card.whenMeta?.let { meta ->
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                    ) {
-                        Text(
-                            text = meta,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-
-                // WHO card person sub-cards
-                if (card.people.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        card.people.forEach { personWithSocials ->
-                            PersonSubCard(personWithSocials = personWithSocials)
+                    if (!meta.dateText.isNullOrBlank() || !meta.timeText.isNullOrBlank() || !meta.timezoneText.isNullOrBlank()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            meta.dateText?.takeIf { it.isNotBlank() }?.let { date ->
+                                WhenMetaChip(
+                                    icon = Icons.Rounded.CalendarToday,
+                                    text = date,
+                                    accentColor = card.accentColor,
+                                )
+                            }
+                            meta.timeText?.takeIf { it.isNotBlank() }?.let { time ->
+                                WhenMetaChip(
+                                    icon = Icons.Rounded.Schedule,
+                                    text = time,
+                                    accentColor = card.accentColor,
+                                )
+                            }
+                            meta.timezoneText?.takeIf { it.isNotBlank() }?.let { tzText ->
+                                WhenMetaChip(
+                                    icon = Icons.Rounded.Public,
+                                    text = tzText,
+                                    accentColor = card.accentColor,
+                                )
+                            }
                         }
                     }
                 }
 
-                // WHERE card places map (and fallback list only for places without coordinates)
+                // WHO card person navigator (Previous / Next buttons)
+                if (card.people.isNotEmpty()) {
+                    var selectedPersonIndex by rememberSaveable(card.people.size) {
+                        mutableIntStateOf(
+                            0
+                        )
+                    }
+                    val safePersonIndex = selectedPersonIndex.coerceIn(0, card.people.lastIndex)
+                    PersonSubCard(
+                        personWithSocials = card.people[safePersonIndex],
+                        currentIndex = safePersonIndex,
+                        totalCount = card.people.size,
+                        onPrevious = {
+                            if (safePersonIndex > 0) selectedPersonIndex = safePersonIndex - 1
+                        },
+                        onNext = {
+                            if (safePersonIndex < card.people.lastIndex) selectedPersonIndex =
+                                safePersonIndex + 1
+                        },
+                    )
+                }
+
+                // WHERE card places map (all places navigable in map; unmappable show error on map)
                 if (card.places.isNotEmpty()) {
                     WherePlacesMapSection(
                         places = card.places,
                         accentColor = card.accentColor
                     )
-                    val unmappablePlaces = card.places.filter { it.lat == null || it.lng == null }
-                    if (unmappablePlaces.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            unmappablePlaces.forEach { place ->
-                                PlaceSubCard(place = place)
-                            }
-                        }
-                    }
                 }
 
-                // WHY / HOW Key Terms pills + interactive tooltip
+                // WHY / HOW Key Terms pills -> open popup with blurred backdrop
                 if (card.glossary.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(Res.string.key_terms_label),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            letterSpacing = 0.8.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        card.glossary.forEach { term ->
-                            val isTermSelected = selectedTerm == term
-                            Surface(
-                                onClick = {
-                                    selectedTerm = if (isTermSelected) null else term
-                                },
-                                shape = CircleShape,
-                                color = if (isTermSelected) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-                                },
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isTermSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                                )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text(
-                                    text = term.term,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    AnimatedVisibility(visible = selectedTerm != null) {
-                        selectedTerm?.let { term ->
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(14.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text(
-                                        text = term.term,
-                                        style = MaterialTheme.typography.titleSmall.copy(
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    val prefix = stringResource(Res.string.in_simple_terms_prefix)
-                                    Text(
-                                        text = buildAnnotatedString {
-                                            withStyle(
-                                                SpanStyle(
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                            ) {
-                                                append("$prefix ")
-                                            }
-                                            append(term.simpleExplanation)
-                                        },
-                                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                                card.glossary.forEach { term ->
+                                    Surface(
+                                        onClick = { onTermClick(term) },
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                    ) {
+                                        Text(
+                                            text = term.term,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -862,69 +1007,268 @@ private fun AnalysisQuestionCarouselCard(
 }
 
 @Composable
-private fun PersonSubCard(personWithSocials: PersonWithSocials) {
+private fun PersonSubCard(
+    personWithSocials: PersonWithSocials,
+    currentIndex: Int,
+    totalCount: Int,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+) {
     val person = personWithSocials.person
     val uriHandler = LocalUriHandler.current
+    val links = buildList {
+        person.wikipediaUrl?.takeIf { it.isNotBlank() }?.let { add("wikipedia" to it) }
+        personWithSocials.socials.forEach { add(it.platform to it.url) }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(
-            text = person.name,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (person.entityType == "organization") Icons.Rounded.Business else Icons.Rounded.Person,
+                    contentDescription = null,
+                    modifier = Modifier.size(26.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                person.imageUrl?.takeIf { it.isNotBlank() }?.let { imgUrl ->
+                    AsyncImage(
+                        model = imgUrl,
+                        contentDescription = person.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().clip(CircleShape)
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = person.name,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                if (links.isNotEmpty()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        links.forEach { (platform, url) ->
+                            Surface(
+                                onClick = { runCatching { uriHandler.openUri(url) } },
+                                modifier = Modifier.size(28.dp),
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outlineVariant
+                                )
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = SocialBrandIcons.forPlatform(platform),
+                                        contentDescription = platform,
+                                        modifier = Modifier.size(14.dp),
+                                        tint = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (person.roleInStory.isNotBlank()) {
             Text(
                 text = person.roleInStory,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
         if (person.description.isNotBlank()) {
             Text(
                 text = person.description,
                 style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis
             )
         }
-        if (!person.wikipediaUrl.isNullOrBlank() || personWithSocials.socials.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(2.dp))
+
+        if (totalCount > 1) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                person.wikipediaUrl?.takeIf { it.isNotBlank() }?.let { wikiUrl ->
+                OutlinedButton(
+                    onClick = onPrevious,
+                    enabled = currentIndex > 0,
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.height(34.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.size(4.dp))
                     Text(
-                        text = "Wikipedia",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            textDecoration = TextDecoration.Underline
-                        ),
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable {
-                            runCatching { uriHandler.openUri(wikiUrl) }
-                        }
+                        text = stringResource(Res.string.previous_card),
+                        style = MaterialTheme.typography.labelMedium
                     )
                 }
-                personWithSocials.socials.forEach { social ->
+
+                Text(
+                    text = "${currentIndex + 1} / $totalCount",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                OutlinedButton(
+                    onClick = onNext,
+                    enabled = currentIndex < totalCount - 1,
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.height(34.dp)
+                ) {
                     Text(
-                        text = social.platform.replaceFirstChar { it.uppercase() },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.clickable {
-                            runCatching { uriHandler.openUri(social.url) }
-                        }
+                        text = stringResource(Res.string.next_card),
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                    Spacer(modifier = Modifier.size(4.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun WhenMetaChip(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    text: String,
+    accentColor: Color,
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(15.dp),
+                tint = accentColor
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+    }
+}
+
+private fun formatWhenMeta(whenData: WhenQuestionData): WhenMetaUi? {
+    val tz = whenData.timezone?.takeIf { it.isNotBlank() }?.let { id ->
+        runCatching { TimeZone.of(id) }.getOrNull()
+    } ?: TimeZone.currentSystemDefault()
+
+    fun parseLdt(raw: String?): LocalDateTime? {
+        if (raw.isNullOrBlank()) return null
+        return runCatching {
+            Instant.parse(raw).toLocalDateTime(tz)
+        }.getOrNull() ?: runCatching {
+            LocalDate.parse(raw.substringBefore('T')).let { d ->
+                LocalDateTime(d.year, d.month, d.day, 0, 0)
+            }
+        }.getOrNull()
+    }
+
+    fun formatDatePart(ldt: LocalDateTime): String? {
+        val monthShort = ldt.month.name.lowercase().replaceFirstChar { it.uppercase() }.take(3)
+        val monthFull = ldt.month.name.lowercase().replaceFirstChar { it.uppercase() }
+        return when (whenData.precision) {
+            Precision.EXACT_TIME,
+            Precision.DATE_ONLY -> "$monthShort ${ldt.day}, ${ldt.year}"
+
+            Precision.MONTH -> "$monthFull ${ldt.year}"
+            Precision.YEAR -> "${ldt.year}"
+            Precision.VAGUE, Precision.UNKNOWN -> null
+        }
+    }
+
+    fun formatTimePart(ldt: LocalDateTime): String {
+        val hh = ldt.hour.toString().padStart(2, '0')
+        val mm = ldt.minute.toString().padStart(2, '0')
+        return "$hh:$mm"
+    }
+
+    val startLdt = parseLdt(whenData.eventDatetime)
+    val endLdt = parseLdt(whenData.endDatetime)
+
+    val startDate = startLdt?.let(::formatDatePart)
+    val endDate = endLdt?.let(::formatDatePart)
+    val dateText = when {
+        startDate != null && endDate != null && endDate != startDate -> "$startDate – $endDate"
+        startDate != null -> startDate
+        else -> null
+    }
+
+    val hasExplicitTime = whenData.precision == Precision.EXACT_TIME ||
+            (whenData.eventDatetime?.contains('T') == true)
+    val timeText = if (hasExplicitTime && startLdt != null) {
+        val startTime = formatTimePart(startLdt)
+        val endTime = endLdt?.let(::formatTimePart)
+        if (endTime != null && endTime != startTime) "$startTime – $endTime" else startTime
+    } else {
+        null
+    }
+
+    val timezoneText = whenData.timezone?.trim()?.takeIf { it.isNotEmpty() }
+    if (dateText == null && timeText == null && timezoneText == null) return null
+    return WhenMetaUi(
+        dateText = dateText,
+        timeText = timeText,
+        timezoneText = timezoneText,
+    )
 }
 
 @Composable
