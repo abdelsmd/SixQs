@@ -1,6 +1,5 @@
 package com.barakah354.sixqs.features.auth.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -24,12 +22,9 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.PhoneIphone
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,8 +56,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import sixqs.shared.generated.resources.Res
 import sixqs.shared.generated.resources.app_name
-import sixqs.shared.generated.resources.coming_soon
-import sixqs.shared.generated.resources.continue_with_apple
 import sixqs.shared.generated.resources.create_account_link
 import sixqs.shared.generated.resources.email_label
 import sixqs.shared.generated.resources.email_placeholder
@@ -72,7 +65,6 @@ import sixqs.shared.generated.resources.login_subtitle
 import sixqs.shared.generated.resources.login_title
 import sixqs.shared.generated.resources.logo
 import sixqs.shared.generated.resources.new_to_sixqs
-import sixqs.shared.generated.resources.or_continue_with
 import sixqs.shared.generated.resources.password_label
 import sixqs.shared.generated.resources.password_placeholder
 import sixqs.shared.generated.resources.toggle_theme
@@ -105,17 +97,13 @@ internal fun LoginRoute(
         }
     }
 
-    val comingSoonMessage = stringResource(Res.string.coming_soon)
-
     LoginScreen(
         uiState = uiState,
         onEmailChange = viewModel::onEmailChange,
         onPasswordChange = viewModel::onPasswordChange,
         onLoginClick = viewModel::login,
         onForgotPasswordClick = goToForgotPassword,
-        onCreateAccountClick = goToRegister,
-        onGoogleClick = { snackbar.show(success = false, message = comingSoonMessage) },
-        onAppleClick = { snackbar.show(success = false, message = comingSoonMessage) },
+        onCreateAccountClick = goToRegister
     )
 }
 
@@ -126,9 +114,7 @@ fun LoginScreen(
     onPasswordChange: (String) -> Unit = {},
     onLoginClick: () -> Unit = {},
     onForgotPasswordClick: () -> Unit = {},
-    onCreateAccountClick: () -> Unit = {},
-    onGoogleClick: () -> Unit = {},
-    onAppleClick: () -> Unit = {},
+    onCreateAccountClick: () -> Unit = {}
 ) {
     val themeState = LocalThemeState.current
 
@@ -245,73 +231,6 @@ fun LoginScreen(
                     isLoading = uiState.isLoading,
                     onClick = onLoginClick,
                 )
-
-                Spacer(modifier = Modifier.height(26.dp))
-
-                // Divider + Social Icons
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    HorizontalDivider(
-                        modifier = Modifier.weight(1f),
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
-                    Text(
-                        text = stringResource(Res.string.or_continue_with),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.weight(1f),
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Google Icon Button
-                    Surface(
-                        onClick = onGoogleClick,
-                        modifier = Modifier.size(52.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "G",
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-
-                    // Apple Icon Button
-                    Surface(
-                        onClick = onAppleClick,
-                        modifier = Modifier.size(52.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.PhoneIphone,
-                                contentDescription = stringResource(Res.string.continue_with_apple),
-                                modifier = Modifier.size(22.dp),
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
             }
 
             // Bottom: "New to SixQs, Create Account"

@@ -52,7 +52,6 @@ kotlin {
     sourceSets {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
-            implementation(libs.compose.uiTooling)
 
             // Koin
             implementation(project.dependencies.platform(libs.koin.core))

@@ -43,7 +43,7 @@
     <string name="question_how">HOW</string>
 
     <!-- History Screen -->
-    <string name="recent_analyses">Recent analyses</string>
+    <string name="recent_analyses">Recent Analyses</string>
     <string name="search_history_placeholder">Search analyses…</string>
     <string name="questions_badge">6 Qs</string>
     <string name="empty_history">No analyses yet. Paste an article link on Home to get started.</string>
