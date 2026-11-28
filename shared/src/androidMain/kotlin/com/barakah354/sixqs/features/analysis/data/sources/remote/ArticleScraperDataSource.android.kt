@@ -49,7 +49,7 @@ class ArticleScraperDataSourceImpl : ArticleScraperDataSource {
                     "Accept",
                     "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
                 )
-                setRequestProperty("Accept-Language", "en,fr,ar;q=0.8")
+                setRequestProperty("Accept-Language", "en-US,en;q=0.9")
             }
 
             try {

@@ -2,7 +2,6 @@ package com.barakah354.sixqs.features.analysis.data
 
 import com.barakah354.sixqs.common.runSuspendCatching
 import com.barakah354.sixqs.data.preferences.AppPrefDataSource
-import com.barakah354.sixqs.features.analysis.data.ai.AnalysisPromptBuilder
 import com.barakah354.sixqs.features.analysis.data.entities.HistoryEntryEntity
 import com.barakah354.sixqs.features.analysis.data.enums.SyncStatus
 import com.barakah354.sixqs.features.analysis.data.relationships.AnalysisWithDetails
@@ -63,13 +62,10 @@ class AnalysisRepository(
      */
     suspend fun analyzeUrl(
         rawUrl: String,
-        lang: String = userPrefDataSource.getPreferredLanguage() ?: "en",
+        lang: String = DEFAULT_LANG,
         inferenceStrategy: InferenceStrategy = InferenceStrategy.ONLY_IN_CLOUD,
     ): Result<AnalysisWithDetails> = runSuspendCatching {
-        val cleanLang = lang.lowercase().trim()
-        if (cleanLang !in AnalysisPromptBuilder.ALLOWED_LANGS) {
-            throw ValidationException(errors = mapOf("lang" to "Language must be one of en, fr, ar"))
-        }
+        val cleanLang = DEFAULT_LANG
 
         val normalizedUrl = UrlNormalizer.normalize(rawUrl)
             ?: throw ValidationException(errors = mapOf("url" to "Enter a valid http(s) article link"))
@@ -361,6 +357,7 @@ class AnalysisRepository(
     private fun nowMillis(): Long = Clock.System.now().toEpochMilliseconds()
 
     private companion object {
+        const val DEFAULT_LANG = "en"
         const val ENTITY_HISTORY = "history"
         const val REMOTE_CACHE_TIMEOUT_MS = 4_000L
     }

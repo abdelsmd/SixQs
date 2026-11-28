@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -28,7 +27,6 @@ import com.barakah354.sixqs.features.analysis.screens.HomeRoute
 import com.barakah354.sixqs.features.app.AppViewModel
 import com.barakah354.sixqs.features.app.screens.SettingsRoute
 import com.barakah354.sixqs.navigation.Route
-import com.barakah354.sixqs.utils.languages.LanguageManager.currentLanguage
 import com.barakah354.sixqs.utils.system.SharedUrlHolder
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -77,8 +75,7 @@ fun MainNavigation(
 
     // -------------------------------------------------- UI
     Column(Modifier.fillMaxSize()) {
-        key(currentLanguage) {
-            Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize()) {
                 Scaffold(
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 ) { innerPadding ->
@@ -140,4 +137,3 @@ fun MainNavigation(
             }
         }
     }
-}

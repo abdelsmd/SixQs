@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
@@ -23,7 +22,6 @@ import com.barakah354.sixqs.features.auth.screens.ForgotPasswordRoute
 import com.barakah354.sixqs.features.auth.screens.LoginRoute
 import com.barakah354.sixqs.features.auth.screens.RegisterRoute
 import com.barakah354.sixqs.navigation.Route
-import com.barakah354.sixqs.utils.languages.LanguageManager.currentLanguage
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 
@@ -50,8 +48,7 @@ fun AuthNavigation(
 
     // -------------------------------------------------- UI
     Column(Modifier.fillMaxSize()) {
-        key(currentLanguage) {
-            Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize()) {
                 Scaffold(
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 ) { innerPadding ->
@@ -105,4 +102,3 @@ fun AuthNavigation(
             }
         }
     }
-}

@@ -18,13 +18,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.PrivacyTip
@@ -69,8 +67,6 @@ import com.barakah354.sixqs.ui.components.ScreenHeader
 import com.barakah354.sixqs.ui.components.snackbar.LocalSnackbarController
 import com.barakah354.sixqs.ui.theme.LocalThemeState
 import com.barakah354.sixqs.ui.theme.SixQsTheme
-import com.barakah354.sixqs.utils.languages.LanguagePicker
-import com.barakah354.sixqs.utils.languages.LocalAppLanguageState
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import sixqs.shared.generated.resources.Res
@@ -87,7 +83,6 @@ import sixqs.shared.generated.resources.error_generic
 import sixqs.shared.generated.resources.error_network
 import sixqs.shared.generated.resources.error_recent_login_required
 import sixqs.shared.generated.resources.get_credit_button
-import sixqs.shared.generated.resources.language_label
 import sixqs.shared.generated.resources.logout_button
 import sixqs.shared.generated.resources.on_device_ai_label
 import sixqs.shared.generated.resources.on_device_ai_subtitle
@@ -150,16 +145,10 @@ fun SettingsScreen(
     onDeleteAccountConfirm: (String?) -> Unit = {},
 ) {
     val themeState = LocalThemeState.current
-    val currentLanguage = LocalAppLanguageState.current.current
     val uriHandler = LocalUriHandler.current
 
-    var showLanguagePicker by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var deletePassword by rememberSaveable { mutableStateOf("") }
-
-    if (showLanguagePicker) {
-        LanguagePicker(onDismiss = { showLanguagePicker = false })
-    }
 
     if (showDeleteDialog) {
         AlertDialog(
@@ -345,16 +334,6 @@ fun SettingsScreen(
                             )
                         )
                     }
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-
-                    SettingsActionRow(
-                        icon = Icons.Rounded.Language,
-                        label = stringResource(Res.string.language_label),
-                        trailingText = "${currentLanguage.flag} ${currentLanguage.label}",
-                        trailingIcon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        onClick = { showLanguagePicker = true }
-                    )
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 

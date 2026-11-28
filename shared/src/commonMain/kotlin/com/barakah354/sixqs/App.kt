@@ -13,7 +13,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import com.barakah354.sixqs.features.app.AppViewModel
 import com.barakah354.sixqs.navigation.NavigationRoot
@@ -21,10 +20,6 @@ import com.barakah354.sixqs.ui.components.snackbar.CustomSnackbar
 import com.barakah354.sixqs.ui.components.snackbar.LocalSnackbarController
 import com.barakah354.sixqs.ui.components.snackbar.SnackbarController
 import com.barakah354.sixqs.ui.theme.SixQsTheme
-import com.barakah354.sixqs.utils.languages.AppLanguage
-import com.barakah354.sixqs.utils.languages.AppLanguageState
-import com.barakah354.sixqs.utils.languages.LanguageManager
-import com.barakah354.sixqs.utils.languages.LocalAppLanguageState
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -34,13 +29,6 @@ fun App(viewModel: AppViewModel = koinViewModel<AppViewModel>()) {
     // -------------------------------------------------- Declarations
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
-
-    // ---------------------- Handle Multi-Language Support
-    val preferredLanguageCode by viewModel.preferredLanguageCode.collectAsState()
-    var currentLanguage by rememberSaveable { mutableStateOf(AppLanguage.fromCode(preferredLanguageCode)) }
-    LaunchedEffect(preferredLanguageCode) {
-        currentLanguage = AppLanguage.fromCode(preferredLanguageCode)
-    }
 
     // ---------------------- Handle Theme
     val systemDark = isSystemInDarkTheme()
@@ -68,16 +56,6 @@ fun App(viewModel: AppViewModel = koinViewModel<AppViewModel>()) {
 
     // -------------------------------------------------- UI
     CompositionLocalProvider(
-        // Language
-        LocalLayoutDirection provides currentLanguage.direction,
-        LanguageManager provides currentLanguage,
-        LocalAppLanguageState provides AppLanguageState(
-            current = currentLanguage,
-            update = {
-                currentLanguage = it
-                viewModel.updateLanguage(it.code)
-            }
-        ),
         // Snackbar
         LocalSnackbarController provides snackbarController
     ) {

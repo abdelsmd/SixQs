@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Email
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PhoneIphone
@@ -57,7 +56,6 @@ import com.barakah354.sixqs.features.auth.viewmodels.LoginViewModel
 import com.barakah354.sixqs.ui.components.snackbar.LocalSnackbarController
 import com.barakah354.sixqs.ui.theme.LocalThemeState
 import com.barakah354.sixqs.ui.theme.SixQsTheme
-import com.barakah354.sixqs.utils.languages.LanguagePicker
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -77,7 +75,6 @@ import sixqs.shared.generated.resources.new_to_sixqs
 import sixqs.shared.generated.resources.or_continue_with
 import sixqs.shared.generated.resources.password_label
 import sixqs.shared.generated.resources.password_placeholder
-import sixqs.shared.generated.resources.select_language
 import sixqs.shared.generated.resources.toggle_theme
 
 @Composable
@@ -134,11 +131,6 @@ fun LoginScreen(
     onAppleClick: () -> Unit = {},
 ) {
     val themeState = LocalThemeState.current
-    var showLanguagePicker by remember { mutableStateOf(false) }
-
-    if (showLanguagePicker) {
-        LanguagePicker(onDismiss = { showLanguagePicker = false })
-    }
 
     AmbientGlowBackground {
         Column(
@@ -146,7 +138,7 @@ fun LoginScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            // Subtle top-right Theme & Language actions
+            // Subtle top-right Theme action
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -158,13 +150,6 @@ fun LoginScreen(
                     Icon(
                         imageVector = if (themeState.isDark) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
                         contentDescription = stringResource(Res.string.toggle_theme),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                IconButton(onClick = { showLanguagePicker = true }) {
-                    Icon(
-                        imageVector = Icons.Rounded.Language,
-                        contentDescription = stringResource(Res.string.select_language),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

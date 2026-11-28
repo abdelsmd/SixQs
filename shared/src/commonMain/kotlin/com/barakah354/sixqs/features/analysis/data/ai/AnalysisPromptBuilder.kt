@@ -8,16 +8,9 @@ object AnalysisPromptBuilder {
     const val TEMPERATURE = RemoteConfigDefaults.AI_TEMPERATURE
     const val PROMPT_VERSION = RemoteConfigDefaults.AI_PROMPT_VERSION
 
-    val ALLOWED_LANGS = setOf("en", "fr", "ar")
+    val ALLOWED_LANGS = setOf("en")
 
-    private val OUTPUT_LANG_NAMES = mapOf(
-        "en" to "English",
-        "fr" to "French",
-        "ar" to "Arabic",
-    )
-
-    fun outputLanguageName(langCode: String): String =
-        OUTPUT_LANG_NAMES[langCode] ?: "English"
+    fun outputLanguageName(@Suppress("UNUSED_PARAMETER") langCode: String): String = "English"
 
     fun buildSystemInstruction(
         outputLanguage: String,

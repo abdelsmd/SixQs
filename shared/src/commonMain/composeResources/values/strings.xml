@@ -1,7 +1,6 @@
 <resources>
     <string name="app_name">SixQs</string>
     <string name="brand_short">6Qs</string>
-    <string name="select_language">Select Language</string>
 
     <!-- Home Screen -->
     <string name="home_headline">Deconstruct any news story in six questions</string>
@@ -101,7 +100,6 @@
     <string name="settings_title">Settings</string>
     <string name="settings_preferences">Preferences</string>
     <string name="theme_label">Dark theme</string>
-    <string name="language_label">Language</string>
     <string name="on_device_ai_label">On-device AI</string>
     <string name="on_device_ai_subtitle">Use local AI for quick checks &amp; summaries</string>
     <string name="on_device_ai_unavailable">Unavailable on this device</string>

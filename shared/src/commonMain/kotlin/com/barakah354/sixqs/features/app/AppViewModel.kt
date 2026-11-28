@@ -28,9 +28,6 @@ class AppViewModel(
     private val _isLoggedIn = MutableStateFlow<Boolean?>(null)
     val isLoggedIn: StateFlow<Boolean?> = _isLoggedIn.asStateFlow()
 
-    private val _preferredLanguageCode = MutableStateFlow(authRepository.getPreferredLanguage() ?: "en")
-    val preferredLanguageCode: StateFlow<String> = _preferredLanguageCode.asStateFlow()
-
     // Events
     @OptIn(ExperimentalAtomicApi::class)
     private val isEndingSession = AtomicBoolean(false) // guards re-entrancy
@@ -70,13 +67,6 @@ class AppViewModel(
             } finally {
                 isEndingSession.exchange(false)
             }
-        }
-    }
-
-    fun updateLanguage(languageCode: String) {
-        _preferredLanguageCode.value = languageCode
-        viewModelScope.launch {
-            authRepository.updateLanguage(languageCode)
         }
     }
 
