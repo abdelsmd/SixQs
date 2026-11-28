@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300" role="img" aria-label="Stylized map preview">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e9efe8"/>
+      <stop offset="100%" stop-color="#dce7df"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9ad0ec"/>
+      <stop offset="100%" stop-color="#7ebfe2"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="300" fill="url(#bg)"/>
+
+  <!-- Park & Water -->
+  <path d="M0 215 Q110 190 190 235 T360 270 L360 300 L0 300 Z" fill="url(#water)" opacity="0.85"/>
+  <rect x="420" y="18" width="175" height="96" rx="18" fill="#cde4cb"/>
+  <rect x="36" y="30" width="120" height="72" rx="14" fill="#d3e7d1"/>
+
+  <!-- Minor Streets -->
+  <g stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity="0.9">
+    <path d="M0 95 L640 75"/>
+    <path d="M0 168 L640 195"/>
+    <path d="M135 0 L110 300"/>
+    <path d="M275 0 L295 300"/>
+    <path d="M435 0 L410 300"/>
+    <path d="M545 0 L575 300"/>
+  </g>
+
+  <!-- Main Arterials -->
+  <g stroke="#f6c770" stroke-width="11" stroke-linecap="round">
+    <path d="M0 132 Q220 118 395 142 T640 120"/>
+    <path d="M205 0 Q235 150 220 300"/>
+  </g>
+  <g stroke="#ffe3a8" stroke-width="6" stroke-linecap="round">
+    <path d="M0 132 Q220 118 395 142 T640 120"/>
+    <path d="M205 0 Q235 150 220 300"/>
+  </g>
+
+  <!-- Route Badge -->
+  <rect x="276" y="184" width="38" height="24" rx="6" fill="#2e7d32"/>
+  <text x="295" y="200" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#ffffff">G4</text>
+
+  <!-- Center Pin -->
+  <circle cx="320" cy="136" r="28" fill="#df8b26" opacity="0.22"/>
+  <circle cx="320" cy="136" r="18" fill="#ffffff"/>
+  <circle cx="320" cy="136" r="13" fill="#df8b26"/>
+  <circle cx="320" cy="134" r="4.5" fill="#ffffff"/>
+</svg>

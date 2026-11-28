@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Privacy Policy for SixQs - how we collect, process, and protect your data.">
+  <title>Privacy Policy - SixQs</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">
+        <img src="assets/logo.png" alt="SixQs" class="brand-logo" width="94" height="52">
+      </a>
+      <nav aria-label="Primary">
+        <ul class="nav-list">
+          <li><a href="index.html" class="nav-link">Overview</a></li>
+          <li><a href="privacy.html" class="nav-link" aria-current="page">Privacy</a></li>
+          <li><a href="terms.html" class="nav-link">Terms</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1" class="legal-page">
+    <div class="prose-container">
+      <article class="legal-card animate-rise">
+        <h1>Privacy Policy</h1>
+        <p class="legal-meta">Last updated: November 28, 2026</p>
+
+        <div class="legal-content">
+          <section class="legal-section">
+            <h2>1. Overview</h2>
+            <p>
+              SixQs ("we", "our", or "us") helps you summarize and understand news articles using
+              the six journalism questions (Who, What, When, Where, Why, and How). This Privacy
+              Policy explains what information we collect, how it is used, and the choices you have.
+            </p>
+          </section>
+
+          <section class="legal-section">
+            <h2>2. Information We Collect</h2>
+            <ul>
+              <li>
+                <strong>Account information:</strong> When you create an account, we store your
+                email address, verification status, display name, and credit balance through
+                Firebase Authentication and Cloud Firestore.
+              </li>
+              <li>
+                <strong>Article links &amp; analysis history:</strong> When you submit a supported
+                news URL, we fetch the article text and associate the resulting briefing with your
+                account history so you can revisit it across sessions.
+              </li>
+              <li>
+                <strong>App preferences:</strong> Settings such as dark/light theme preference and
+                your on-device AI toggle are stored locally and, where applicable, synced to your
+                profile.
+              </li>
+              <li>
+                <strong>Diagnostics &amp; crash reports:</strong> We use Firebase Crashlytics and
+                Remote Config to monitor app stability and deliver configuration updates without
+                requiring an app update.
+              </li>
+            </ul>
+          </section>
+
+          <section class="legal-section">
+            <h2>3. On-Device &amp; Cloud AI Processing</h2>
+            <p>
+              If your device supports on-device AI and you have it enabled in Settings, SixQs runs
+              initial relevance checks and short one-line summaries locally on your device. Full
+              six-question briefings and fallback analyses are processed using Google Gemini via
+              Firebase AI. Submitted article text is used solely to generate your requested summary.
+            </p>
+          </section>
+
+          <section class="legal-section">
+            <h2>4. Data Storage, Retention &amp; Deletion</h2>
+            <p>
+              Your briefings are cached locally on your device for fast offline access and synced
+              with Cloud Firestore.
+            </p>
+            <ul>
+              <li>
+                <strong>Removing history items:</strong> Deleting an item from your History removes
+                the link between your account and that analysis.
+              </li>
+              <li>
+                <strong>Deleting your account:</strong> You can permanently delete your account
+                from Settings at any time. This removes your authentication record and your saved
+                user history.
+              </li>
+            </ul>
+          </section>
+
+          <section class="legal-section">
+            <h2>5. Third-Party Services</h2>
+            <p>
+              SixQs relies on Google Firebase services (Authentication, Cloud Firestore, Remote
+              Config, Crashlytics, and Firebase AI / Gemini) to operate. These services process
+              data in accordance with Google's privacy and security commitments. We do not sell
+              your personal data to third parties.
+            </p>
+          </section>
+
+          <section class="legal-section">
+            <h2>6. Contact Us</h2>
+            <p>
+              If you have questions about this Privacy Policy or wish to request assistance with
+              your data, contact us at <a href="mailto:sixqs@barakah354.com">sixqs@barakah354.com</a>.
+            </p>
+          </section>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>SixQs - Summaries are AI-generated. Always read the original article.</p>
+      <nav aria-label="Legal">
+        <div class="footer-links">
+          <a href="index.html">Home</a>
+          <a href="terms.html">Terms of Use</a>
+          <a href="mailto:sixqs@barakah354.com">sixqs@barakah354.com</a>
+        </div>
+      </nav>
+    </div>
+  </footer>
+</body>
+
+</html>
